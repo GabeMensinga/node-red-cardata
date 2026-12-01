@@ -1,7 +1,7 @@
 'use strict'
 
-// Dezelfde scenario's als cardata-nodered/test_ritten.js, nu tegen de TripTracker-klasse
-// in plaats van een met new Function() uitgevoerde function-node.
+// Ritscenario's tegen de TripTracker-klasse: thuiskomen, een tankstop, een laadstop, een
+// tweede rit, en wat wel en niet als bewijs van stilstand telt.
 
 const test = require('node:test')
 const assert = require('node:assert')

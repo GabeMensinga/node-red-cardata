@@ -149,10 +149,11 @@ the fake BMW in `test/fake-cardata-auth.js`.
 
 ## Sources
 
-Ported from [cardata-nodered](https://github.com/GabeMensinga/cardata-nodered), which has
-the original research notes: the exact BMW endpoints, the MQTT quirks above, and the
-field-mapping confirmations (e.g. that `stateOfCharge.target` — not `targetMin` — is the
-charge target, cross-checked against evcc/BavarianData).
+Technical descriptors as listed in the CarData portal, cross-checked against
+[evcc's CarData page](https://docs.evcc.io/en/vehicles/bmw-cardata). The MQTT settings
+above were found by trial on real hardware, and the field mapping was checked against the
+stream of a MINI Aceman SE (including that `stateOfCharge.target`, not `targetMin`, is the
+charge target).
 
 ## License
 
