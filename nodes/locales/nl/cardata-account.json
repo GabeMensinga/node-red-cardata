@@ -1,0 +1,43 @@
+{
+  "cardata-account": {
+    "label": {
+      "name": "Naam",
+      "clientId": "Client-ID",
+      "vin": "VIN",
+      "login": "Inloggen",
+      "containerId": "Container-ID",
+      "createContainer": "Container aanmaken",
+      "home": "Thuislocatie"
+    },
+    "placeholder": {
+      "name": "cardata",
+      "vin": "WMW...",
+      "lat": "breedtegraad",
+      "lon": "lengtegraad"
+    },
+    "unit": {
+      "meter": "m"
+    },
+    "login": {
+      "loggedIn": "ingelogd",
+      "notLoggedIn": "niet ingelogd",
+      "failed": "mislukt: __error__",
+      "instructions": "Open onderstaande link en vul code __code__ in:",
+      "success": "ingelogd",
+      "unreachable": "kon Node-RED niet bereiken",
+      "notDeployed": "node nog niet uitgerold — klik eerst op Deploy",
+      "noAttempt": "geen inlogpoging bezig",
+      "expired": "code verlopen, probeer opnieuw"
+    },
+    "container": {
+      "busy": "bezig…",
+      "ok": "aangemaakt: __id__",
+      "failed": "mislukt: __error__",
+      "unreachable": "kon Node-RED niet bereiken"
+    },
+    "warn": {
+      "refreshFailed": "tokenvernieuwing mislukt: __error__",
+      "notLoggedIn": "nog niet ingelogd — gebruik de Inloggen-knop in de editor"
+    }
+  }
+}

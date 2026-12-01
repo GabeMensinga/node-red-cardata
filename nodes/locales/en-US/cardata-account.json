@@ -1,0 +1,43 @@
+{
+  "cardata-account": {
+    "label": {
+      "name": "Name",
+      "clientId": "Client ID",
+      "vin": "VIN",
+      "login": "Log in",
+      "containerId": "Container ID",
+      "createContainer": "Create container",
+      "home": "Home location"
+    },
+    "placeholder": {
+      "name": "cardata",
+      "vin": "WMW...",
+      "lat": "latitude",
+      "lon": "longitude"
+    },
+    "unit": {
+      "meter": "m"
+    },
+    "login": {
+      "loggedIn": "logged in",
+      "notLoggedIn": "not logged in",
+      "failed": "failed: __error__",
+      "instructions": "Open the link below and enter code __code__:",
+      "success": "logged in",
+      "unreachable": "could not reach Node-RED",
+      "notDeployed": "node not deployed yet — click Deploy first",
+      "noAttempt": "no login in progress",
+      "expired": "code expired, try again"
+    },
+    "container": {
+      "busy": "creating…",
+      "ok": "created: __id__",
+      "failed": "failed: __error__",
+      "unreachable": "could not reach Node-RED"
+    },
+    "warn": {
+      "refreshFailed": "token refresh failed: __error__",
+      "notLoggedIn": "not logged in yet — use the Login button in the editor"
+    }
+  }
+}

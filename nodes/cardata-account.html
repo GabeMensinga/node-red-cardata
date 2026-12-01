@@ -1,0 +1,141 @@
+<script type="text/javascript">
+  (function () {
+    const def = {
+      category: 'config',
+      defaults: {
+        name: { value: '' },
+        clientId: { value: '', required: true },
+        vin: { value: '', required: true },
+        containerId: { value: '' },
+        homeLat: { value: '', validate: RED.validators.regex(/^(-?\d+(\.\d+)?)?$/) },
+        homeLon: { value: '', validate: RED.validators.regex(/^(-?\d+(\.\d+)?)?$/) },
+        homeRadiusM: { value: 150, validate: RED.validators.number() }
+      },
+      credentials: {
+        tokens: { type: 'password' }
+      },
+      label: function () {
+        return this.name || this.vin || 'cardata'
+      },
+      oneditprepare: function () {
+        const node = this
+        let pollTimer = null
+
+        function toonStatus () {
+          const ingelogd = node.credentials && node.credentials.tokens === true
+          $('#cardata-login-status')
+            .css('color', ingelogd ? '#4a9' : '#a44')
+            .text(ingelogd ? def._('cardata-account.login.loggedIn') : def._('cardata-account.login.notLoggedIn'))
+        }
+        toonStatus()
+
+        $('#cardata-login').on('click', function () {
+          clearInterval(pollTimer)
+          const uitleg = $('#cardata-login-instructions').empty()
+          $.ajax({ url: 'cardata-account/' + node.id + '/login/start', type: 'POST' })
+            .done(function (data) {
+              if (!data.ok) {
+                uitleg.text(def._('cardata-account.login.failed', { error: data.error }))
+                return
+              }
+              uitleg.html(
+                def._('cardata-account.login.instructions', { code: data.userCode }) +
+                ' <a href="' + data.verificationUri + '" target="_blank">' + data.verificationUri + '</a>'
+              )
+              pollTimer = setInterval(function () {
+                $.getJSON('cardata-account/' + node.id + '/login/poll', function (poll) {
+                  if (!poll.done) return
+                  clearInterval(pollTimer)
+                  if (poll.ok) {
+                    uitleg.text(def._('cardata-account.login.success'))
+                    node.credentials.tokens = true
+                    toonStatus()
+                  } else {
+                    uitleg.text(def._('cardata-account.login.failed', { error: poll.error }))
+                  }
+                })
+              }, (data.intervalS || 5) * 1000)
+            })
+            .fail(function () {
+              uitleg.text(def._('cardata-account.login.unreachable'))
+            })
+        })
+
+        $('#cardata-container').on('click', function () {
+          const uitleg = $('#cardata-container-result').text(def._('cardata-account.container.busy'))
+          $.ajax({ url: 'cardata-account/' + node.id + '/container', type: 'POST' })
+            .done(function (data) {
+              if (data.ok) {
+                $('#node-config-input-containerId').val(data.containerId)
+                uitleg.css('color', '#4a9').text(def._('cardata-account.container.ok', { id: data.containerId }))
+              } else {
+                uitleg.css('color', '#a44').text(def._('cardata-account.container.failed', { error: data.error }))
+              }
+            })
+            .fail(function () {
+              uitleg.css('color', '#a44').text(def._('cardata-account.container.unreachable'))
+            })
+        })
+      },
+      oneditsave: function () {
+        // Alleen een echte waarde terugsturen voorkomt dat `true` (het "is ingesteld"-teken)
+        // per ongeluk de bewaarde credential overschrijft.
+        if (this.credentials && this.credentials.tokens === true) delete this.credentials.tokens
+      }
+    }
+    RED.nodes.registerType('cardata-account', def)
+  })()
+</script>
+
+<script type="text/html" data-template-name="cardata-account">
+  <div class="form-row">
+    <label for="node-config-input-name"><i class="fa fa-tag"></i> <span data-i18n="cardata-account.label.name"></span></label>
+    <input type="text" id="node-config-input-name" data-i18n="[placeholder]cardata-account.placeholder.name">
+  </div>
+  <div class="form-row">
+    <label for="node-config-input-clientId"><i class="fa fa-id-card"></i> <span data-i18n="cardata-account.label.clientId"></span></label>
+    <input type="text" id="node-config-input-clientId">
+  </div>
+  <div class="form-row">
+    <label for="node-config-input-vin"><i class="fa fa-car"></i> <span data-i18n="cardata-account.label.vin"></span></label>
+    <input type="text" id="node-config-input-vin" data-i18n="[placeholder]cardata-account.placeholder.vin">
+  </div>
+  <div class="form-row">
+    <label>&nbsp;</label>
+    <button type="button" class="red-ui-button" id="cardata-login" data-i18n="cardata-account.label.login"></button>
+    <span id="cardata-login-status" style="margin-left:8px"></span>
+    <div id="cardata-login-instructions" style="margin-top:6px"></div>
+  </div>
+  <div class="form-row">
+    <label for="node-config-input-containerId"><i class="fa fa-database"></i> <span data-i18n="cardata-account.label.containerId"></span></label>
+    <input type="text" id="node-config-input-containerId">
+    <button type="button" class="red-ui-button" id="cardata-container" data-i18n="cardata-account.label.createContainer" style="margin-left:8px"></button>
+    <div id="cardata-container-result" style="margin-top:6px"></div>
+  </div>
+  <div class="form-row">
+    <label for="node-config-input-homeLat"><i class="fa fa-home"></i> <span data-i18n="cardata-account.label.home"></span></label>
+    <input type="text" id="node-config-input-homeLat" style="width:80px" data-i18n="[placeholder]cardata-account.placeholder.lat">
+    <input type="text" id="node-config-input-homeLon" style="width:80px" data-i18n="[placeholder]cardata-account.placeholder.lon">
+    <input type="number" id="node-config-input-homeRadiusM" style="width:70px"> <span data-i18n="cardata-account.unit.meter"></span>
+  </div>
+</script>
+
+<script type="text/html" data-help-name="cardata-account">
+  <p>The BMW/MINI CarData account this flow talks to: client ID, vehicle (VIN), login, and
+  the container used for the charge target. Every <code>cardata</code> node that points at
+  this config shares one connection and its token refresh.</p>
+
+  <h3>Settings</h3>
+  <dl class="message-properties">
+    <dt>Client ID</dt><dd>From the <a href="https://www.bmw.com/cardata" target="_blank">CarData portal</a>: create a client there first, and subscribe it to "stream".</dd>
+    <dt>VIN</dt><dd>The vehicle identification number.</dd>
+    <dt>Login</dt><dd>Opens a device-code login: follow the link, enter the code shown, and
+      confirm with your MINI/BMW account. Deploy once (with Client ID and VIN filled in)
+      before this works.</dd>
+    <dt>Container ID</dt><dd>Needed for the charge target (polled by <code>cardata-target</code>).
+      Click "Create container" once you're logged in, or paste one you already created.</dd>
+    <dt>Home location</dt><dd>Optional: latitude/longitude and a radius in meters. When set,
+      the stream's state includes <code>/AtSite</code> (1 inside the radius), which
+      <code>cardata-trips</code> uses to recognise "home" as a trip's destination.</dd>
+  </dl>
+</script>

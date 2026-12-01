@@ -1,0 +1,52 @@
+<script type="text/javascript">
+  (function () {
+    const def = {
+      category: 'function',
+      color: '#a6bbcf',
+      defaults: {
+        name: { value: '' },
+        account: { value: '', type: 'cardata-account', required: true }
+      },
+      inputs: 0,
+      outputs: 2,
+      outputLabels: ['state', 'unknown fields'],
+      icon: 'font-awesome/fa-car',
+      label: function () {
+        return this.name || 'cardata-stream'
+      }
+    }
+    RED.nodes.registerType('cardata-stream', def)
+  })()
+</script>
+
+<script type="text/html" data-template-name="cardata-stream">
+  <div class="form-row">
+    <label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="cardata-stream.label.name"></span></label>
+    <input type="text" id="node-input-name" data-i18n="[placeholder]cardata-stream.placeholder.name">
+  </div>
+  <div class="form-row">
+    <label for="node-input-account"><i class="fa fa-id-card"></i> <span data-i18n="cardata-stream.label.account"></span></label>
+    <input type="text" id="node-input-account">
+  </div>
+</script>
+
+<script type="text/html" data-help-name="cardata-stream">
+  <p>Connects to the CarData MQTT stream and sends the car's full state out — ready to
+  wire straight into a <code>victron-virtual</code> (EV device) node.</p>
+
+  <h3>Outputs</h3>
+  <dl class="message-properties">
+    <dt>1. state <span class="property-type">object</span></dt>
+    <dd>The complete, current state as flat paths (<code>/Soc</code>, <code>/RangeToGo</code>,
+      <code>/ChargingState</code>, <code>/Ac/Power</code>, <code>/Position/Latitude</code>,
+      <code>/Position/Longitude</code>, and <code>/AtSite</code> if a home location is set on
+      the account). The stream only sends changes; this output always carries the full,
+      merged picture, including after a Node-RED restart.</dd>
+    <dt>2. unknown fields <span class="property-type">string</span></dt>
+    <dd>Fields CarData sent that this node doesn't recognise yet — useful when BMW adds
+      something new, or a different model streams different names.</dd>
+  </dl>
+
+  <p>One node per vehicle. Needs the account node logged in; reconnects automatically
+  whenever its token refreshes.</p>
+</script>

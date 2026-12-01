@@ -1,0 +1,55 @@
+<script type="text/javascript">
+  (function () {
+    const def = {
+      category: 'function',
+      color: '#a6bbcf',
+      defaults: {
+        name: { value: '' },
+        account: { value: '', type: 'cardata-account', required: true },
+        intervalMinutes: { value: 60, validate: RED.validators.number() }
+      },
+      inputs: 0,
+      outputs: 1,
+      icon: 'font-awesome/fa-bullseye',
+      label: function () {
+        return this.name || 'cardata-target'
+      }
+    }
+    RED.nodes.registerType('cardata-target', def)
+  })()
+</script>
+
+<script type="text/html" data-template-name="cardata-target">
+  <div class="form-row">
+    <label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="cardata-target.label.name"></span></label>
+    <input type="text" id="node-input-name" data-i18n="[placeholder]cardata-target.placeholder.name">
+  </div>
+  <div class="form-row">
+    <label for="node-input-account"><i class="fa fa-id-card"></i> <span data-i18n="cardata-target.label.account"></span></label>
+    <input type="text" id="node-input-account">
+  </div>
+  <div class="form-row">
+    <label for="node-input-intervalMinutes"><i class="fa fa-clock-o"></i> <span data-i18n="cardata-target.label.interval"></span></label>
+    <input type="number" id="node-input-intervalMinutes" step="5"> <span data-i18n="cardata-target.unit.minutes"></span>
+  </div>
+</script>
+
+<script type="text/html" data-help-name="cardata-target">
+  <p>Polls the charge target (<code>stateOfCharge.target</code>) through the CarData REST
+  API, since not every vehicle streams it. Wire its output straight into the same
+  <code>victron-virtual</code> node as <code>cardata-stream</code>.</p>
+
+  <h3>Output</h3>
+  <dl class="message-properties">
+    <dt>payload <span class="property-type">object</span></dt>
+    <dd><code>{"/TargetSoc": 80}</code></dd>
+  </dl>
+
+  <h3>Settings</h3>
+  <dl class="message-properties">
+    <dt>Interval</dt><dd>60 minutes by default — the quota is 50 calls/day, this uses 24.</dd>
+  </dl>
+
+  <p>Needs a container ID set on the account node (the "Create container" button there
+  makes one).</p>
+</script>

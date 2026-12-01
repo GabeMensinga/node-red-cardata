@@ -1,0 +1,12 @@
+{
+  "cardata-trips": {
+    "label": {
+      "name": "Naam",
+      "filePath": "Rittenbestand"
+    },
+    "placeholder": {
+      "name": "cardata-trips",
+      "filePath": "standaard: <userDir>/cardata/trips-<id>.jsonl"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+<script type="text/javascript">
+  (function () {
+    const def = {
+      category: 'function',
+      color: '#a6bbcf',
+      defaults: {
+        name: { value: '' },
+        filePath: { value: '' }
+      },
+      inputs: 1,
+      outputs: 2,
+      outputLabels: ['completed trip', 'trip in progress'],
+      icon: 'font-awesome/fa-road',
+      label: function () {
+        return this.name || 'cardata-trips'
+      }
+    }
+    RED.nodes.registerType('cardata-trips', def)
+  })()
+</script>
+
+<script type="text/html" data-template-name="cardata-trips">
+  <div class="form-row">
+    <label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="cardata-trips.label.name"></span></label>
+    <input type="text" id="node-input-name" data-i18n="[placeholder]cardata-trips.placeholder.name">
+  </div>
+  <div class="form-row">
+    <label for="node-input-filePath"><i class="fa fa-file-text-o"></i> <span data-i18n="cardata-trips.label.filePath"></span></label>
+    <input type="text" id="node-input-filePath" data-i18n="[placeholder]cardata-trips.placeholder.filePath">
+  </div>
+</script>
+
+<script type="text/html" data-help-name="cardata-trips">
+  <p>Builds trips out of the state <code>cardata-stream</code> sends — CarData itself has
+  no trip or history concept. Wire <code>cardata-stream</code>'s first output straight into
+  this node's input.</p>
+
+  <h3>Input</h3>
+  <p>The full state object, as sent by <code>cardata-stream</code> (needs <code>/Odometer</code>
+  and, for "at home"/pause detection, <code>/Position/Latitude</code>+<code>/Position/Longitude</code>
+  and <code>/AtSite</code>).</p>
+
+  <h3>Outputs</h3>
+  <dl class="message-properties">
+    <dt>1. completed trip <span class="property-type">object</span></dt>
+    <dd>Sent once a trip ends, and appended as one JSON line to the trips file.</dd>
+    <dt>2. trip in progress <span class="property-type">object</span></dt>
+    <dd>For a status dashboard or debugging; not written to disk.</dd>
+  </dl>
+
+  <p>A trip still in memory does not survive a Node-RED restart — it ends up unrecorded,
+  while the odometer keeps counting from where it left off.</p>
+</script>

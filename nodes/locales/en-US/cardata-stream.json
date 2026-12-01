@@ -1,0 +1,18 @@
+{
+  "cardata-stream": {
+    "label": {
+      "name": "Name",
+      "account": "Account"
+    },
+    "placeholder": {
+      "name": "cardata-stream"
+    },
+    "status": {
+      "noAccount": "no account configured",
+      "restored": "__n__ fields restored",
+      "notLoggedIn": "account not logged in",
+      "connected": "connected",
+      "disconnected": "disconnected"
+    }
+  }
+}

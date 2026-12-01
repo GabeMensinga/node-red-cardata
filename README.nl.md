@@ -1,0 +1,119 @@
+# node-red-contrib-cardata
+
+Node-RED-nodes voor **MINI/BMW CarData**: de toestand van de auto (accustand, bereik,
+laadstatus, positie) en het laaddoel naar een virtueel EV-apparaat sturen — bijvoorbeeld
+voor Victron VRM/Dynamic ESS — plus ritten bijhouden uit de kilometerstand en positie van
+de auto zelf, want CarData houdt zelf geen ritgeschiedenis bij.
+
+*[English version of this page](README.md).*
+
+Opvolger van [cardata-nodered](https://github.com/GabeMensinga/cardata-nodered), dat een
+flow genereerde om met de hand te importeren. Dit pakket installeer je zoals elk ander
+Node-RED-pakket, en je logt in vanuit de editor — geen losse Python/`uv`-stap meer nodig.
+
+## Eisen
+
+| | |
+| --- | --- |
+| Node-RED | 3.0 of nieuwer |
+| Node.js | 18 of nieuwer |
+| CarData | een client aangemaakt in het [CarData-portaal](https://www.bmw.com/cardata), geabonneerd op "stream" |
+| Victron VRM (optioneel) | `node-red-contrib-victron` voor de `victron-virtual`-node (EV-apparaat) waar dit pakket zijn uitvoer voor bedoelt |
+
+## Nodes
+
+| Node | Doet |
+| --- | --- |
+| `cardata-account` | Config-node: client-ID, VIN, inloggen (device-code flow, knop in de editor), container-ID (ook een knop), thuislocatie. Deelt één client — en de tokenvernieuwing — met alle nodes hieronder. |
+| `cardata-stream` | Verbindt met de CarData MQTT-stream, parseert naar vlakke paden, en stuurt de volledige actuele toestand — klaar om op `victron-virtual` aan te sluiten. Herverbindt automatisch bij tokenvernieuwing, en herstelt de toestand na een herstart van Node-RED. |
+| `cardata-target` | Haalt het laaddoel op via de REST-API (niet elke auto streamt dit) — standaard elk uur. |
+| `cardata-trips` | Bouwt ritten (afstand, duur, pauzes) uit de toestand die `cardata-stream` stuurt. Optioneel; alleen aansluiten als je ritgeschiedenis wilt. |
+
+## Installeren
+
+1. Vanuit de Node-RED-editor: **Menu → Manage palette → Install**, zoek op
+   `node-red-contrib-cardata`. Herstart Node-RED daarna; de nodes staan dan onder
+   **cardata** in het palet.
+2. In het CarData-portaal: maak een client aan en abonneer hem op "stream" — noteer het
+   client-ID.
+3. In Node-RED: **Import → Examples → node-red-contrib-cardata → cardata-basic**. Open de
+   `cardata-account`-node, vul het client-ID en het VIN in, en deploy eenmalig.
+4. Klik op **Inloggen** op de account-node: die toont een link en een code — open de
+   link, vul de code in, bevestig met je MINI/BMW-account. De node pollt automatisch en
+   toont "ingelogd" zodra het gelukt is.
+5. Klik op **Container aanmaken** (nodig voor het laaddoel) — vult het container-ID zelf
+   in, of plak er een die je al eerder met de CarData-API hebt gemaakt.
+6. Sluit de eerste uitgang van `cardata-stream` (en de uitgang van `cardata-target`) aan
+   op een `victron-virtual`-node (EV-apparaat) voor VRM/Dynamic ESS. Het voorbeeld heeft
+   daar debug-nodes staan, zodat het ook zonder die dependency draait.
+
+## MQTT-instellingen: uitgezocht op het echte toestel, niet zomaar aanpassen
+
+| | | |
+| --- | --- | --- |
+| Keepalive | 25 s | BMW's broker sluit een idle verbinding na ~60 s. Op 60 valt de eerste ping precies op die grens en ligt de verbinding er elke minuut uit. |
+| Protocolversie | MQTT v5 | v3.1.1 geeft bij een verbreking geen reden; v5 wel. |
+| Sessie | schoon (geen sessie-verlooptijd ingesteld) | Een hoge waarde laat elke afgebroken sessie meetellen en blokkeert nieuwe verbindingen. |
+
+`cardata-stream` herverbindt (en abonneert opnieuw) bij elke echte verbinding, ook na een
+tokenvernieuwing — het wachtwoord (het ID-token) van de vorige verbinding werkt vanaf dat
+moment niet meer, en de broker controleert dat alleen bij het verbinden zelf.
+
+## Wat de auto wél en niet kan vertellen
+
+De toestand van `cardata-stream` is altijd wat de *auto* meldt: accustand, bereik,
+laadstatus, stroom, positie, en (met een ingestelde thuislocatie) of hij daar staat. Hij
+weet niets van je thuisbatterij of aansluiting — daarvoor zet je er een energiemanager
+naast (Dynamic ESS, of je eigen oplossing).
+
+Het laaddoel (`stateOfCharge.target`) is niet voor elke auto streambaar, vandaar dat
+`cardata-target` de REST-API polt — met een eigen quotum (50 aanroepen/dag, het
+standaard-interval van een uur gebruikt er 24).
+
+## Ritten
+
+`cardata-trips` heeft geen vast idee van "de auto staat geparkeerd" — CarData heeft geen
+contactslot- of geparkeerd-veld. Het weegt hoe lang de auto stilstaat tegen waar hij
+staat en of hij laadt: 3 minuten op de ingestelde thuislocatie is genoeg, 90 minuten
+tijdens het laden (een snellaadsessie mag een rit niet beëindigen), 45 minuten overal
+elders. Een stilstand vanaf 10 minuten komt als pauze in de rit te staan (zo blijft een
+tank- of koffiestop, of een laadsessie, zichtbaar in plaats van de rit stilletjes te
+verlengen), met eigen duur, plek en of er geladen werd.
+
+Een rit die nog in het geheugen loopt overleeft een herstart van Node-RED niet; de
+kilometerstand loopt gewoon door, dus de volgende rit begint bij de juiste afstand, ook al
+is die ene onderbroken rit kwijt. Afgeronde ritten komen als één JSON-regel per rit in het
+rittenbestand (standaard: `<Node-RED userDir>/cardata/trips-<node-id>.jsonl`, of zet je
+eigen pad op de node) — uitlezen met:
+
+```sh
+cat <pad> | python3 -m json.tool --json-lines
+```
+
+## Privacy
+
+De tokens van de account-node (access/refresh/ID-token, je CarData-account-ID) worden
+bewaard zoals Node-RED elke node-credential bewaart: versleuteld, in `flows_cred.json`,
+nooit in een flow-export. Breedte-/lengtegraad en VIN-achtige veldnamen worden verborgen
+in de "unknown fields"-debuguitvoer van `cardata-stream` (`(waarde verborgen)`), zodat een
+screenshot van de debug-sidebar je locatie niet lekt.
+
+## Ontwikkelen
+
+```sh
+npm test            # unit tests: parsen, ritlogica, OAuth/REST tegen een nep-BMW, nodes laden, vertaalsleutels
+```
+
+De BMW-URL's in `lib/cardata-client.js` zijn alleen voor tests verwisselbaar
+(`setBaseUrlsForTests`, zie `test/fake-cardata-auth.js`) — nooit buiten een test aanroepen.
+
+## Bronnen
+
+Overgenomen uit [cardata-nodered](https://github.com/GabeMensinga/cardata-nodered), waar
+de oorspronkelijke uitzoeknotities staan: de exacte BMW-endpoints, de MQTT-eigenaardigheden
+hierboven, en de bevestiging van veldnamen (bijvoorbeeld dat `stateOfCharge.target` — niet
+`targetMin` — het laaddoel is, geverifieerd tegen evcc/BavarianData).
+
+## Licentie
+
+MIT — zie [LICENSE](LICENSE).

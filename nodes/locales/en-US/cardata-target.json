@@ -1,0 +1,18 @@
+{
+  "cardata-target": {
+    "label": {
+      "name": "Name",
+      "account": "Account",
+      "interval": "Interval"
+    },
+    "placeholder": {
+      "name": "cardata-target"
+    },
+    "unit": {
+      "minutes": "minutes"
+    },
+    "status": {
+      "noAccount": "no account configured"
+    }
+  }
+}

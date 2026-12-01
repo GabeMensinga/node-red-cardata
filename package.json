@@ -1,0 +1,52 @@
+{
+  "name": "node-red-contrib-cardata",
+  "version": "0.1.0",
+  "description": "Node-RED nodes for MINI/BMW CarData: stream the car's state and charge target into a virtual EV device (e.g. for Victron VRM/Dynamic ESS), with trip tracking.",
+  "keywords": [
+    "node-red",
+    "cardata",
+    "bmw",
+    "mini",
+    "ev",
+    "victron",
+    "venus-os",
+    "dynamic-ess",
+    "vrm"
+  ],
+  "license": "MIT",
+  "author": "Gabe Mensinga",
+  "homepage": "https://github.com/GabeMensinga/node-red-cardata#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GabeMensinga/node-red-cardata.git"
+  },
+  "bugs": {
+    "url": "https://github.com/GabeMensinga/node-red-cardata/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "mqtt": "^5.10.3"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "node-red": {
+    "version": ">=3.0.0",
+    "nodes": {
+      "cardata-account": "nodes/cardata-account.js",
+      "cardata-stream": "nodes/cardata-stream.js",
+      "cardata-target": "nodes/cardata-target.js",
+      "cardata-trips": "nodes/cardata-trips.js"
+    }
+  },
+  "files": [
+    "lib/",
+    "nodes/",
+    "examples/cardata-basic.json",
+    "README.md",
+    "README.nl.md",
+    "LICENSE"
+  ]
+}
