@@ -43,15 +43,6 @@ position, since CarData itself keeps no trip history.
    `victron-virtual` (EV device) node for VRM/Dynamic ESS. The example ships with debug
    nodes in their place so it runs without that dependency.
 
-## Already running cardata-nodered?
-
-BMW allows only **one streaming connection per account**, no matter which client/app
-opens it. Stop whatever holds that connection today (the old flow's `mqtt in` node, or
-`cardata_probe.py stream`) before deploying `cardata-stream` — this is a cutover, not a
-side-by-side trial. Logging in and the REST side (container, charge target) aren't
-affected by this limit, so those can be set up and tested ahead of time without touching
-the running flow.
-
 ## Data points to enable in the CarData portal
 
 When you configure the datastream for your client, these are the technical descriptors
@@ -79,7 +70,9 @@ vehicle.powertrain.electric.battery.charging.acLimit.selected
 ```
 
 BMW also rate-limits the REST side to 50 calls/day per account — `cardata-target`'s
-hourly default uses 24 of those.
+hourly default uses 24 of those — and allows only **one streaming connection per
+account** at a time, regardless of which client/app opens it (so `cardata-stream` and,
+say, the CarData app or another tool can't both hold the stream at once).
 
 ## MQTT settings: tuned on the actual hardware, don't change lightly
 
