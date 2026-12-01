@@ -70,22 +70,6 @@ toont; BMW vermeldt dat de beschikbaarheid per automodel kan verschillen):
 | `/Position/Latitude` | `vehicle.cabin.infotainment.navigation.currentLocation.latitude` | Positie (BMW stuurt die ook als plaatsbepaling in het menu van de auto uit staat); voor `/AtSite` en voor begin, einde en pauzes van ritten. |
 | `/Position/Longitude` | `vehicle.cabin.infotainment.navigation.currentLocation.longitude` | Idem. |
 
-**Laaddoel:** `vehicle.powertrain.electric.battery.stateOfCharge.target` staat niet op de
-streamlijst van het portaal, dus het laaddoel komt uit de REST-container
-(`cardata-target`, hieronder). Biedt jouw auto het wél aan voor de stream, dan pakt het
-pakket het daar ook op. `...stateOfCharge.targetMin` (de ondergrens voor slim laden en
-V2X) en `...targetSoCForProfessionalMode` zijn *niet* het laaddoel en worden bewust
-genegeerd.
-
-**Beschikbaar maar niet gebruikt** door dit pakket — laat ze uit tenzij je ze in de
-"unknown fields"-debuguitvoer wilt (locatie, richting en hoogte worden daar verborgen):
-`currentLocation.altitude`, `.heading` en `.fixStatus`; `vehicle.vehicle.speedRange.lowerBound`
-en `.upperBound`; `vehicle.drivetrain.electricEngine.charging.acAmpere` en `.timeRemaining`;
-`vehicle.body.chargingPort.status` en `.plugEventId`;
-`vehicle.powertrain.tractionBattery.charging.port.anyPosition.isPlugged`;
-`vehicle.drivetrain.avgElectricRangeConsumption`; en de `vehicle.trip.segment.end.*`-velden
-(`travelledDistance`, `time`, `drivetrain.batteryManagement.hvSoc`).
-
 De REST-container (via de knop "Container aanmaken") vraagt altijd precies deze drie,
 los van wat je voor de stream aanzet:
 

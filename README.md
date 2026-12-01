@@ -68,22 +68,6 @@ notes that availability can vary by vehicle model):
 | `/Position/Latitude` | `vehicle.cabin.infotainment.navigation.currentLocation.latitude` | Position (BMW sends it whether or not GPS positioning is switched on in the car's menu); used for `/AtSite` and for trip start/end/pauses. |
 | `/Position/Longitude` | `vehicle.cabin.infotainment.navigation.currentLocation.longitude` | Same. |
 
-**Charge target:** `vehicle.powertrain.electric.battery.stateOfCharge.target` is not on
-the portal's stream list, so the charge target comes from the REST container instead
-(`cardata-target`, below). If your vehicle does offer it for the stream, the package
-picks it up from there as well. `...stateOfCharge.targetMin` (the lower bound for smart
-charging and V2X) and `...targetSoCForProfessionalMode` are *not* the charge target and
-are ignored on purpose.
-
-**Available but not used** by this package — leave them off unless you want them in the
-"unknown fields" debug output (location, heading and altitude are masked there):
-`currentLocation.altitude`, `.heading` and `.fixStatus`; `vehicle.vehicle.speedRange.lowerBound`
-and `.upperBound`; `vehicle.drivetrain.electricEngine.charging.acAmpere` and `.timeRemaining`;
-`vehicle.body.chargingPort.status` and `.plugEventId`;
-`vehicle.powertrain.tractionBattery.charging.port.anyPosition.isPlugged`;
-`vehicle.drivetrain.avgElectricRangeConsumption`; and the `vehicle.trip.segment.end.*`
-fields (`travelledDistance`, `time`, `drivetrain.batteryManagement.hvSoc`).
-
 The REST container (made by the "Create container" button) always asks for exactly
 these three, regardless of what you enable for the stream:
 
