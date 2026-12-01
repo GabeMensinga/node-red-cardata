@@ -119,3 +119,56 @@ test('updated noemt alleen de paden uit dit bericht', () => {
   const { updated } = p.parse(veld('vehicle.powertrain.electric.battery.stateOfCharge.displayed', 76))
   assert.deepStrictEqual(updated, ['/Soc'])
 })
+
+test('het laadvermogen gaat op 0 zodra de laadstatus "niet laden" wordt', () => {
+  const p = new StateParser()
+  p.parse(Object.assign(
+    veld('vehicle.powertrain.electric.battery.charging.power', 9.31),
+    veld('vehicle.drivetrain.electricEngine.charging.status', 'CHARGINGACTIVE')
+  ))
+  assert.strictEqual(p.state['/Ac/Power'], 9310)
+  const { state, updated } = p.parse(veld('vehicle.drivetrain.electricEngine.charging.status', 'NOCHARGING'))
+  assert.strictEqual(state['/ChargingState'], 0)
+  assert.strictEqual(state['/Ac/Power'], 0, 'anders blijft 9310 W staan terwijl de auto niet laadt')
+  assert.ok(updated.includes('/Ac/Power'), 'victron-virtual moet de 0 ook krijgen')
+})
+
+test('een eigen vermogensmelding in hetzelfde bericht wint van de nul', () => {
+  const p = new StateParser()
+  p.parse(veld('vehicle.powertrain.electric.battery.charging.power', 9.31))
+  const { state } = p.parse(Object.assign(
+    veld('vehicle.drivetrain.electricEngine.charging.status', 'NOCHARGING'),
+    veld('vehicle.powertrain.electric.battery.charging.power', 7.4)
+  ))
+  assert.strictEqual(state['/Ac/Power'], 7400)
+})
+
+test('"laden actief" laat het vermogen met rust', () => {
+  const p = new StateParser()
+  p.parse(veld('vehicle.powertrain.electric.battery.charging.power', 9.31))
+  const { state } = p.parse(veld('vehicle.drivetrain.electricEngine.charging.status', 'CHARGINGACTIVE'))
+  assert.strictEqual(state['/Ac/Power'], 9310)
+})
+
+test('een bewaarde toestand wordt teruggezet, met een verouderd vermogen op 0', () => {
+  const p = new StateParser()
+  p.restore({ '/Soc': 45, '/Position/Latitude': 52.1, '/ChargingState': 0, '/Ac/Power': 9310 })
+  assert.strictEqual(p.state['/Soc'], 45)
+  assert.strictEqual(p.state['/Position/Latitude'], 52.1)
+  assert.strictEqual(p.state['/Ac/Power'], 0)
+
+  const laden = new StateParser()
+  laden.restore({ '/ChargingState': 3, '/Ac/Power': 7400 })
+  assert.strictEqual(laden.state['/Ac/Power'], 7400, 'tijdens het laden blijft het vermogen')
+})
+
+test('"niet laden" zet het vermogen op 0, ook als er nog geen vermogen bekend was', () => {
+  const p = new StateParser()
+  const { state, updated } = p.parse(veld('vehicle.drivetrain.electricEngine.charging.status', 'NOCHARGING'))
+  assert.strictEqual(state['/Ac/Power'], 0, 'anders houdt VRM de oude waarde vast')
+  assert.ok(updated.includes('/Ac/Power'))
+
+  const q = new StateParser()
+  q.restore({ '/ChargingState': 0, '/Soc': 45 })
+  assert.strictEqual(q.state['/Ac/Power'], 0)
+})

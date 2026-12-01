@@ -14,7 +14,7 @@ position, since CarData itself keeps no trip history.
 | Node-RED | 3.0 or newer |
 | Node.js | 18 or newer |
 | CarData | a client created in the [CarData portal](https://www.bmw.com/cardata), subscribed to "stream" |
-| Victron VRM (optional) | `node-red-contrib-victron` for the `victron-virtual` (EV device) node this package's output is meant to feed |
+| Victron VRM (optional) | `@victronenergy/node-red-contrib-victron` (preinstalled on Venus OS; not on npm) for the `victron-virtual` (EV device) node this package's output is meant to feed |
 
 ## Nodes
 
@@ -32,33 +32,57 @@ position, since CarData itself keeps no trip history.
    **cardata** in the palette.
 2. In the CarData portal: create a client and subscribe it to "stream" — note the client
    ID.
-3. In Node-RED: **Import → Examples → node-red-contrib-cardata → cardata-basic**. Open
-   the `cardata-account` node, fill in the client ID and VIN, and deploy once.
+3. In Node-RED: **Import → Examples → node-red-contrib-cardata → cardata-victron**: the
+   complete flow, with the virtual EV device already wired up (it needs
+   `@victronenergy/node-red-contrib-victron`; without Victron use `cardata-basic`, which ends in debug
+   nodes). Open the `cardata-account` node, fill in the client ID and VIN, and deploy
+   once.
 4. Click **Log in** on the account node: it shows a link and a code — open the link,
    enter the code, confirm with your MINI/BMW account. The node polls automatically and
    shows "logged in" once done.
 5. Click **Create container** (needed for the charge target) — fills in the container ID
    itself, or paste one you already created with the CarData API.
-6. Wire `cardata-stream`'s first output (and `cardata-target`'s output) into a
-   `victron-virtual` (EV device) node for VRM/Dynamic ESS. The example ships with debug
-   nodes in their place so it runs without that dependency.
+6. Open the **Electric vehicle** node (`victron-virtual`) and fill in the same VIN and the
+   battery capacity in kWh — CarData has no capacity field. Check the brand, and pick your
+   **EV Charger** if you have one on the same system (that links the car to the charger,
+   so Dynamic ESS knows which charger charges which car; it's the one setting the example
+   can't pre-fill, because the instance differs per installation). The device then shows
+   up in VRM as an EV, fed by `cardata-stream` (state) and `cardata-target` (charge target).
+
+The virtual device's node ID is kept stable in the example: a Victron virtual device's
+instance is tied to that ID, so a new ID means a second device in VRM.
 
 ## Data points to enable in the CarData portal
 
-When you configure the datastream for your client, these are the technical descriptors
-`cardata-stream` recognizes (cross-checked against
-[evcc's CarData descriptor list](https://docs.evcc.io/en/vehicles/bmw-cardata), which
+When you configure the datastream for your client, tick these technical descriptors.
+They are the ones `cardata-stream` recognizes (names as listed in the CarData portal; BMW
 notes that availability can vary by vehicle model):
 
-| Field | Technical descriptor |
-| --- | --- |
-| `/Soc` | `vehicle.powertrain.electric.battery.stateOfCharge.displayed` |
-| `/TargetSoc` | `vehicle.powertrain.electric.battery.stateOfCharge.target` (falls back to `cardata-target`'s REST poll if your vehicle doesn't stream it) |
-| `/RangeToGo` | `vehicle.drivetrain.electricEngine.kombiRemainingElectricRange` |
-| `/Odometer` | `vehicle.vehicle.travelledDistance` |
-| `/ChargingState` | `vehicle.drivetrain.electricEngine.charging.status` |
-| `/Position/Latitude`, `/Position/Longitude` | `vehicle.cabin.infotainment.navigation.currentLocation.latitude` / `....longitude` |
-| `/Ac/Power` | a descriptor ending in `battery.charging.power` — **not** in BMW's/evcc's published catalog above; not every model streams a power value, check your own vehicle's descriptor list in the portal |
+| Field | Technical descriptor | Used for |
+| --- | --- | --- |
+| `/Soc` | `vehicle.powertrain.electric.battery.stateOfCharge.displayed` | State of charge as shown in the car. `vehicle.drivetrain.batteryManagement.header` (the high-voltage battery's own figure) is accepted too; if both are on, the latest one received wins. |
+| `/RangeToGo` | `vehicle.drivetrain.electricEngine.kombiRemainingElectricRange` | Remaining electric range in km. |
+| `/ChargingState` | `vehicle.drivetrain.electricEngine.charging.status` | `NOCHARGING`, `INITIALIZATION`, `CHARGINGPAUSED` and `CHARGINGENDED` count as not charging, `CHARGINGACTIVE` as charging, `CHARGINGERROR` as an error. |
+| `/Ac/Power` | `vehicle.powertrain.electric.battery.charging.power` | Current charging power. BMW documents it in watt and says it is only valid for its own timestamp: it is not reset when charging stops, so the package sets it to 0 as soon as the charging status says "not charging". |
+| `/Odometer` | `vehicle.vehicle.travelledDistance` | Odometer in km; the basis of `cardata-trips`. |
+| `/Position/Latitude` | `vehicle.cabin.infotainment.navigation.currentLocation.latitude` | Position (BMW sends it whether or not GPS positioning is switched on in the car's menu); used for `/AtSite` and for trip start/end/pauses. |
+| `/Position/Longitude` | `vehicle.cabin.infotainment.navigation.currentLocation.longitude` | Same. |
+
+**Charge target:** `vehicle.powertrain.electric.battery.stateOfCharge.target` is not on
+the portal's stream list, so the charge target comes from the REST container instead
+(`cardata-target`, below). If your vehicle does offer it for the stream, the package
+picks it up from there as well. `...stateOfCharge.targetMin` (the lower bound for smart
+charging and V2X) and `...targetSoCForProfessionalMode` are *not* the charge target and
+are ignored on purpose.
+
+**Available but not used** by this package — leave them off unless you want them in the
+"unknown fields" debug output (location, heading and altitude are masked there):
+`currentLocation.altitude`, `.heading` and `.fixStatus`; `vehicle.vehicle.speedRange.lowerBound`
+and `.upperBound`; `vehicle.drivetrain.electricEngine.charging.acAmpere` and `.timeRemaining`;
+`vehicle.body.chargingPort.status` and `.plugEventId`;
+`vehicle.powertrain.tractionBattery.charging.port.anyPosition.isPlugged`;
+`vehicle.drivetrain.avgElectricRangeConsumption`; and the `vehicle.trip.segment.end.*`
+fields (`travelledDistance`, `time`, `drivetrain.batteryManagement.hvSoc`).
 
 The REST container (made by the "Create container" button) always asks for exactly
 these three, regardless of what you enable for the stream:

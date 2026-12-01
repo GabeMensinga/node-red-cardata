@@ -14,7 +14,7 @@ de auto zelf, want CarData houdt zelf geen ritgeschiedenis bij.
 | Node-RED | 3.0 of nieuwer |
 | Node.js | 18 of nieuwer |
 | CarData | een client aangemaakt in het [CarData-portaal](https://www.bmw.com/cardata), geabonneerd op "stream" |
-| Victron VRM (optioneel) | `node-red-contrib-victron` voor de `victron-virtual`-node (EV-apparaat) waar dit pakket zijn uitvoer voor bedoelt |
+| Victron VRM (optioneel) | `@victronenergy/node-red-contrib-victron` (standaard aanwezig op Venus OS; staat niet op npm) voor de `victron-virtual`-node (EV-apparaat) waar dit pakket zijn uitvoer voor bedoelt |
 
 ## Nodes
 
@@ -32,33 +32,59 @@ de auto zelf, want CarData houdt zelf geen ritgeschiedenis bij.
    **cardata** in het palet.
 2. In het CarData-portaal: maak een client aan en abonneer hem op "stream" — noteer het
    client-ID.
-3. In Node-RED: **Import → Examples → node-red-contrib-cardata → cardata-basic**. Open de
-   `cardata-account`-node, vul het client-ID en het VIN in, en deploy eenmalig.
+3. In Node-RED: **Import → Examples → node-red-contrib-cardata → cardata-victron**: de
+   complete flow, met het virtuele EV-apparaat al aangesloten (daarvoor is
+   `@victronenergy/node-red-contrib-victron` nodig; zonder Victron gebruik je `cardata-basic`, die eindigt
+   in debug-nodes). Open de `cardata-account`-node, vul het client-ID en het VIN in, en
+   deploy eenmalig.
 4. Klik op **Inloggen** op de account-node: die toont een link en een code — open de
    link, vul de code in, bevestig met je MINI/BMW-account. De node pollt automatisch en
    toont "ingelogd" zodra het gelukt is.
 5. Klik op **Container aanmaken** (nodig voor het laaddoel) — vult het container-ID zelf
    in, of plak er een die je al eerder met de CarData-API hebt gemaakt.
-6. Sluit de eerste uitgang van `cardata-stream` (en de uitgang van `cardata-target`) aan
-   op een `victron-virtual`-node (EV-apparaat) voor VRM/Dynamic ESS. Het voorbeeld heeft
-   daar debug-nodes staan, zodat het ook zonder die dependency draait.
+6. Open de **Electric vehicle**-node (`victron-virtual`) en vul hetzelfde VIN in en de
+   accucapaciteit in kWh — CarData heeft daar geen veld voor. Controleer het merk en kies
+   je **EV Charger** als je er een op hetzelfde systeem hebt (dat koppelt de auto aan de
+   lader, zodat Dynamic ESS weet welke lader welke auto laadt; het enige veld dat het
+   voorbeeld niet kan voorinvullen, want het instance verschilt per installatie). Het
+   apparaat verschijnt dan in VRM als EV, gevoed door `cardata-stream` (toestand) en
+   `cardata-target` (laaddoel).
+
+Het node-ID van het virtuele apparaat staat in het voorbeeld bewust vast: het device-instance
+van een Victron virtual device hangt aan dat ID, dus een nieuw ID betekent een tweede
+apparaat in VRM.
 
 ## Datapunten aanzetten in het CarData-portaal
 
-Zet bij het instellen van de datastream voor je client deze technical descriptors aan —
-dit zijn de velden die `cardata-stream` herkent (gecontroleerd tegen
-[evcc's CarData-descriptorlijst](https://docs.evcc.io/en/vehicles/bmw-cardata), die zelf
-ook vermeldt dat de beschikbaarheid per automodel kan verschillen):
+Vink bij het instellen van de datastream voor je client deze technical descriptors aan.
+Dit zijn de velden die `cardata-stream` herkent (de namen zoals het CarData-portaal ze
+toont; BMW vermeldt dat de beschikbaarheid per automodel kan verschillen):
 
-| Veld | Technical descriptor |
-| --- | --- |
-| `/Soc` | `vehicle.powertrain.electric.battery.stateOfCharge.displayed` |
-| `/TargetSoc` | `vehicle.powertrain.electric.battery.stateOfCharge.target` (valt terug op de REST-poll van `cardata-target` als jouw auto dit niet streamt) |
-| `/RangeToGo` | `vehicle.drivetrain.electricEngine.kombiRemainingElectricRange` |
-| `/Odometer` | `vehicle.vehicle.travelledDistance` |
-| `/ChargingState` | `vehicle.drivetrain.electricEngine.charging.status` |
-| `/Position/Latitude`, `/Position/Longitude` | `vehicle.cabin.infotainment.navigation.currentLocation.latitude` / `....longitude` |
-| `/Ac/Power` | een descriptor die eindigt op `battery.charging.power` — staat **niet** in de hierboven genoemde catalogus van BMW/evcc; niet elk model streamt een vermogenswaarde, check de descriptorlijst van je eigen auto in het portaal |
+| Veld | Technical descriptor | Gebruikt voor |
+| --- | --- | --- |
+| `/Soc` | `vehicle.powertrain.electric.battery.stateOfCharge.displayed` | Laadstatus zoals die in de auto wordt getoond. `vehicle.drivetrain.batteryManagement.header` (het cijfer van de hoogspanningsaccu zelf) wordt ook geaccepteerd; staan beide aan, dan wint de laatst ontvangen. |
+| `/RangeToGo` | `vehicle.drivetrain.electricEngine.kombiRemainingElectricRange` | Resterende elektrische actieradius in km. |
+| `/ChargingState` | `vehicle.drivetrain.electricEngine.charging.status` | `NOCHARGING`, `INITIALIZATION`, `CHARGINGPAUSED` en `CHARGINGENDED` tellen als niet laden, `CHARGINGACTIVE` als laden, `CHARGINGERROR` als fout. |
+| `/Ac/Power` | `vehicle.powertrain.electric.battery.charging.power` | Huidig laadvermogen. BMW documenteert het in watt en zegt dat het alleen geldt voor zijn eigen tijdstempel: het wordt niet teruggezet als het laden stopt, dus het pakket zet het op 0 zodra de laadstatus "niet laden" meldt. |
+| `/Odometer` | `vehicle.vehicle.travelledDistance` | Kilometerstand; de basis van `cardata-trips`. |
+| `/Position/Latitude` | `vehicle.cabin.infotainment.navigation.currentLocation.latitude` | Positie (BMW stuurt die ook als plaatsbepaling in het menu van de auto uit staat); voor `/AtSite` en voor begin, einde en pauzes van ritten. |
+| `/Position/Longitude` | `vehicle.cabin.infotainment.navigation.currentLocation.longitude` | Idem. |
+
+**Laaddoel:** `vehicle.powertrain.electric.battery.stateOfCharge.target` staat niet op de
+streamlijst van het portaal, dus het laaddoel komt uit de REST-container
+(`cardata-target`, hieronder). Biedt jouw auto het wél aan voor de stream, dan pakt het
+pakket het daar ook op. `...stateOfCharge.targetMin` (de ondergrens voor slim laden en
+V2X) en `...targetSoCForProfessionalMode` zijn *niet* het laaddoel en worden bewust
+genegeerd.
+
+**Beschikbaar maar niet gebruikt** door dit pakket — laat ze uit tenzij je ze in de
+"unknown fields"-debuguitvoer wilt (locatie, richting en hoogte worden daar verborgen):
+`currentLocation.altitude`, `.heading` en `.fixStatus`; `vehicle.vehicle.speedRange.lowerBound`
+en `.upperBound`; `vehicle.drivetrain.electricEngine.charging.acAmpere` en `.timeRemaining`;
+`vehicle.body.chargingPort.status` en `.plugEventId`;
+`vehicle.powertrain.tractionBattery.charging.port.anyPosition.isPlugged`;
+`vehicle.drivetrain.avgElectricRangeConsumption`; en de `vehicle.trip.segment.end.*`-velden
+(`travelledDistance`, `time`, `drivetrain.batteryManagement.hvSoc`).
 
 De REST-container (via de knop "Container aanmaken") vraagt altijd precies deze drie,
 los van wat je voor de stream aanzet:

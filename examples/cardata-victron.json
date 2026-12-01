@@ -1,0 +1,200 @@
+[
+  {
+    "id": "cardata-full-tab",
+    "type": "tab",
+    "label": "CarData + Victron EV",
+    "disabled": false,
+    "info": "Complete flow: MINI/BMW CarData into a virtual EV device in VRM, with the charge target and trip tracking.\n\n1. Open the cardata-account node: client ID + VIN, deploy once, then Log in and Create container.\n2. Open the Electric vehicle node (victron-virtual): fill in the same VIN and the battery capacity in kWh (CarData has no capacity field), check the brand, and pick your EV charger (links the car to the charger).\n\nNeeds @victronenergy/node-red-contrib-victron (preinstalled on Venus OS) for the victron-virtual node."
+  },
+  {
+    "id": "cardata-full-account",
+    "type": "cardata-account",
+    "name": "",
+    "clientId": "",
+    "vin": "",
+    "containerId": "",
+    "homeLat": "",
+    "homeLon": "",
+    "homeRadiusM": 150
+  },
+  {
+    "id": "cardata-full-stream",
+    "type": "cardata-stream",
+    "z": "cardata-full-tab",
+    "name": "",
+    "account": "cardata-full-account",
+    "x": 200,
+    "y": 160,
+    "wires": [
+      [
+        "18d9be2079999b07",
+        "cardata-full-trips"
+      ],
+      [
+        "cardata-full-dbg-unknown"
+      ]
+    ]
+  },
+  {
+    "id": "cardata-full-target",
+    "type": "cardata-target",
+    "z": "cardata-full-tab",
+    "name": "",
+    "account": "cardata-full-account",
+    "intervalMinutes": 60,
+    "x": 200,
+    "y": 260,
+    "wires": [
+      [
+        "18d9be2079999b07"
+      ]
+    ]
+  },
+  {
+    "id": "18d9be2079999b07",
+    "type": "victron-virtual",
+    "name": "Electric vehicle",
+    "device": "ev",
+    "outputs": 1,
+    "default_values": true,
+    "ev_vin": "",
+    "ev_battery_capacity": "",
+    "ev_evcs_device_instance": null,
+    "evcs_nrofphases": 1,
+    "start_disconnected": false,
+    "acload_position": 0,
+    "acload_nrofphases": 1,
+    "acload_phasesetting": 1,
+    "acload_auto_energy": true,
+    "enable_s2support": false,
+    "s2_measurement_type": "L1",
+    "heatpump_position": 0,
+    "heatpump_nrofphases": 1,
+    "heatpump_phasesetting": 1,
+    "heatpump_auto_energy": true,
+    "battery_capacity": 25,
+    "include_battery_temperature": false,
+    "battery_voltage_preset": "24",
+    "battery_voltage_custom": 24,
+    "generator_type": "ac",
+    "generator_nrofphases": 1,
+    "include_engine_hours": false,
+    "include_starter_voltage": false,
+    "include_history_energy": false,
+    "generator_grid_meter_only": false,
+    "grid_nrofphases": 1,
+    "energymeter_role": "",
+    "energymeter_position": 0,
+    "energymeter_nrofphases": 1,
+    "energymeter_phasesetting": 1,
+    "include_motor_temp": false,
+    "include_controller_temp": false,
+    "include_coolant_temp": false,
+    "include_motor_rpm": true,
+    "include_motor_direction": true,
+    "position": 0,
+    "pvinverter_nrofphases": 1,
+    "pvinverter_auto_energy": true,
+    "switch_1_type": 1,
+    "switch_1_min": 0,
+    "switch_1_max": "",
+    "switch_1_initial": 0,
+    "switch_1_label": "",
+    "switch_1_unit": "",
+    "switch_1_step": 1,
+    "switch_1_customname": "",
+    "switch_1_group": "",
+    "switch_1_include_measurement": false,
+    "switch_1_rgb_color_wheel": false,
+    "switch_1_cct_wheel": false,
+    "switch_1_rgb_white_dimmer": false,
+    "switch_1_passthrough_mode": "auto_only",
+    "fluid_type": 0,
+    "include_tank_battery": false,
+    "include_tank_temperature": false,
+    "tank_battery_voltage": 3.3,
+    "tank_capacity": 0.2,
+    "auto_aggregate": false,
+    "pulsemeter_multiplier": 0.001,
+    "temperature_type": 2,
+    "include_humidity": false,
+    "include_pressure": false,
+    "include_temp_battery": false,
+    "temp_battery_voltage": 3.3,
+    "z": "cardata-full-tab",
+    "x": 620,
+    "y": 200,
+    "wires": [
+      []
+    ],
+    "ev_brand": "MINI"
+  },
+  {
+    "id": "cardata-full-trips",
+    "type": "cardata-trips",
+    "z": "cardata-full-tab",
+    "name": "",
+    "filePath": "",
+    "x": 200,
+    "y": 380,
+    "wires": [
+      [
+        "cardata-full-dbg-trip"
+      ],
+      [
+        "cardata-full-dbg-inprogress"
+      ]
+    ]
+  },
+  {
+    "id": "cardata-full-dbg-unknown",
+    "type": "debug",
+    "z": "cardata-full-tab",
+    "name": "unknown fields",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 480,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "cardata-full-dbg-trip",
+    "type": "debug",
+    "z": "cardata-full-tab",
+    "name": "completed trip",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload.km",
+    "statusType": "jsonata",
+    "x": 480,
+    "y": 360,
+    "wires": []
+  },
+  {
+    "id": "cardata-full-dbg-inprogress",
+    "type": "debug",
+    "z": "cardata-full-tab",
+    "name": "trip in progress",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 480,
+    "y": 420,
+    "wires": []
+  }
+]

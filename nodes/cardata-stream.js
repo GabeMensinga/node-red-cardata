@@ -34,7 +34,7 @@ module.exports = function (RED) {
 
     let restoreTimer = null
     try {
-      Object.assign(parser.state, JSON.parse(fs.readFileSync(stateFile, 'utf8')))
+      parser.restore(JSON.parse(fs.readFileSync(stateFile, 'utf8')))
       restoreTimer = setTimeout(() => {
         node.send([{ payload: Object.assign({}, parser.state) }, null])
         node.status({ fill: 'blue', shape: 'dot', text: RED._('cardata-stream.status.restored', { n: Object.keys(parser.state).length }) })
