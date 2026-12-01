@@ -12,7 +12,13 @@
       "restored": "__n__ velden hersteld",
       "notLoggedIn": "account niet ingelogd",
       "connected": "verbonden",
-      "disconnected": "niet verbonden"
+      "disconnected": "niet verbonden",
+      "reconnecting": "opnieuw verbinden over __s__ s",
+      "tokenExpired": "token verlopen, wacht op vernieuwing",
+      "fields": "__n__ velden"
+    },
+    "warn": {
+      "saveFailed": "toestand kon niet worden bewaard: __error__"
     }
   }
 }

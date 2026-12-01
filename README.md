@@ -119,9 +119,13 @@ cat <path> | python3 -m json.tool --json-lines
 
 ## Privacy
 
-The account node's tokens (access/refresh/ID token, your CarData account ID) are stored
-the same way Node-RED stores any node credential: encrypted, in `flows_cred.json`, never
-in a flow export. Latitude/longitude and VIN-like field names are masked in
+The account node's tokens (access/refresh/ID token, your CarData account ID) live in two
+places. Node-RED's own credential store keeps them encrypted in `flows_cred.json` (never in
+a flow export), but Node-RED only writes that file on a deploy. Token refreshes happen
+in between, and the refresh token you logged in with is replaced after the first one, so
+the latest tokens are also kept in `<Node-RED userDir>/cardata/<account-id>.tokens.json`
+(permissions 600, **not** encrypted — the same trade-off the old `tokens.json` made). On
+startup the newest of the two wins. Latitude/longitude and VIN-like field names are masked in
 `cardata-stream`'s "unknown fields" debug output (`(value hidden)`), so a debug sidebar
 screenshot doesn't leak your location.
 
@@ -131,8 +135,8 @@ screenshot doesn't leak your location.
 npm test            # unit tests: parsing, trip logic, OAuth/REST against a fake BMW, node loading, locale keys
 ```
 
-`lib/cardata-client.js`'s BMW URLs are swappable only for tests
-(`setBaseUrlsForTests`, see `test/fake-cardata-auth.js`) — never call it outside a test.
+`CardataClient` takes optional `authBase`/`apiBase` URLs, which is how the tests point it at
+the fake BMW in `test/fake-cardata-auth.js`.
 
 ## Sources
 

@@ -37,7 +37,8 @@
     },
     "warn": {
       "refreshFailed": "tokenvernieuwing mislukt: __error__",
-      "notLoggedIn": "nog niet ingelogd — gebruik de Inloggen-knop in de editor"
+      "notLoggedIn": "nog niet ingelogd — gebruik de Inloggen-knop in de editor",
+      "tokenFileFailed": "tokens konden niet op schijf worden bewaard (na een herstart is mogelijk opnieuw inloggen nodig): __error__"
     }
   }
 }

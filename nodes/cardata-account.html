@@ -19,18 +19,40 @@
       },
       oneditprepare: function () {
         const node = this
-        let pollTimer = null
+        node._cardataPoll = null
+        let loggedIn = Boolean(node.credentials && node.credentials.has_tokens)
 
         function toonStatus () {
-          const ingelogd = node.credentials && node.credentials.tokens === true
           $('#cardata-login-status')
-            .css('color', ingelogd ? '#4a9' : '#a44')
-            .text(ingelogd ? def._('cardata-account.login.loggedIn') : def._('cardata-account.login.notLoggedIn'))
+            .css('color', loggedIn ? '#4a9' : '#a44')
+            .text(loggedIn ? def._('cardata-account.login.loggedIn') : def._('cardata-account.login.notLoggedIn'))
         }
         toonStatus()
 
+        // Elke poll bepaalt zelf wanneer de volgende komt: bij slow_down geeft de server een
+        // groter interval terug, en dat moet de editor volgen (RFC 8628).
+        function poll (uitleg, intervalS) {
+          node._cardataPoll = setTimeout(function () {
+            $.getJSON('cardata-account/' + node.id + '/login/poll', function (antwoord) {
+              if (!antwoord.done) {
+                poll(uitleg, antwoord.intervalS || intervalS)
+                return
+              }
+              if (antwoord.ok) {
+                uitleg.text(def._('cardata-account.login.success'))
+                loggedIn = true
+                toonStatus()
+              } else {
+                uitleg.text(def._('cardata-account.login.failed', { error: antwoord.error }))
+              }
+            }).fail(function () {
+              uitleg.text(def._('cardata-account.login.unreachable'))
+            })
+          }, intervalS * 1000)
+        }
+
         $('#cardata-login').on('click', function () {
-          clearInterval(pollTimer)
+          clearTimeout(node._cardataPoll)
           const uitleg = $('#cardata-login-instructions').empty()
           $.ajax({ url: 'cardata-account/' + node.id + '/login/start', type: 'POST' })
             .done(function (data) {
@@ -38,23 +60,10 @@
                 uitleg.text(def._('cardata-account.login.failed', { error: data.error }))
                 return
               }
-              uitleg.html(
-                def._('cardata-account.login.instructions', { code: data.userCode }) +
-                ' <a href="' + data.verificationUri + '" target="_blank">' + data.verificationUri + '</a>'
-              )
-              pollTimer = setInterval(function () {
-                $.getJSON('cardata-account/' + node.id + '/login/poll', function (poll) {
-                  if (!poll.done) return
-                  clearInterval(pollTimer)
-                  if (poll.ok) {
-                    uitleg.text(def._('cardata-account.login.success'))
-                    node.credentials.tokens = true
-                    toonStatus()
-                  } else {
-                    uitleg.text(def._('cardata-account.login.failed', { error: poll.error }))
-                  }
-                })
-              }, (data.intervalS || 5) * 1000)
+              // Als DOM-elementen, niet als HTML-string: de URI komt uit een serverantwoord.
+              uitleg.text(def._('cardata-account.login.instructions', { code: data.userCode }) + ' ')
+              $('<a target="_blank" rel="noopener">').attr('href', data.verificationUri).text(data.verificationUri).appendTo(uitleg)
+              poll(uitleg, data.intervalS || 5)
             })
             .fail(function () {
               uitleg.text(def._('cardata-account.login.unreachable'))
@@ -77,11 +86,9 @@
             })
         })
       },
-      oneditsave: function () {
-        // Alleen een echte waarde terugsturen voorkomt dat `true` (het "is ingesteld"-teken)
-        // per ongeluk de bewaarde credential overschrijft.
-        if (this.credentials && this.credentials.tokens === true) delete this.credentials.tokens
-      }
+      // Geen pollende timer achterlaten als het dialoog sluit tijdens het inloggen.
+      oneditsave: function () { clearTimeout(this._cardataPoll) },
+      oneditcancel: function () { clearTimeout(this._cardataPoll) }
     }
     RED.nodes.registerType('cardata-account', def)
   })()

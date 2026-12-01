@@ -12,7 +12,13 @@
       "restored": "__n__ fields restored",
       "notLoggedIn": "account not logged in",
       "connected": "connected",
-      "disconnected": "disconnected"
+      "disconnected": "disconnected",
+      "reconnecting": "reconnecting in __s__ s",
+      "tokenExpired": "token expired, waiting for refresh",
+      "fields": "__n__ fields"
+    },
+    "warn": {
+      "saveFailed": "could not save state: __error__"
     }
   }
 }

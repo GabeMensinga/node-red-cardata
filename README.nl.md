@@ -120,9 +120,14 @@ cat <pad> | python3 -m json.tool --json-lines
 
 ## Privacy
 
-De tokens van de account-node (access/refresh/ID-token, je CarData-account-ID) worden
-bewaard zoals Node-RED elke node-credential bewaart: versleuteld, in `flows_cred.json`,
-nooit in een flow-export. Breedte-/lengtegraad en VIN-achtige veldnamen worden verborgen
+De tokens van de account-node (access/refresh/ID-token, je CarData-account-ID) staan op
+twee plekken. Node-RED's eigen credential-opslag bewaart ze versleuteld in
+`flows_cred.json` (nooit in een flow-export), maar schrijft dat bestand alleen bij een
+deploy. Tokenvernieuwingen gebeuren daartussen, en de refresh-token waarmee je inlogde is
+na de eerste vernieuwing vervangen, dus de laatste tokens staan ook in
+`<Node-RED userDir>/cardata/<account-id>.tokens.json` (rechten 600, **niet** versleuteld —
+dezelfde afweging als de oude `tokens.json`). Bij het starten wint de nieuwste van de twee.
+Breedte-/lengtegraad en VIN-achtige veldnamen worden verborgen
 in de "unknown fields"-debuguitvoer van `cardata-stream` (`(waarde verborgen)`), zodat een
 screenshot van de debug-sidebar je locatie niet lekt.
 
@@ -132,8 +137,8 @@ screenshot van de debug-sidebar je locatie niet lekt.
 npm test            # unit tests: parsen, ritlogica, OAuth/REST tegen een nep-BMW, nodes laden, vertaalsleutels
 ```
 
-De BMW-URL's in `lib/cardata-client.js` zijn alleen voor tests verwisselbaar
-(`setBaseUrlsForTests`, zie `test/fake-cardata-auth.js`) — nooit buiten een test aanroepen.
+`CardataClient` accepteert optioneel `authBase`/`apiBase`-URL's; zo wijzen de tests hem naar
+de nep-BMW in `test/fake-cardata-auth.js`.
 
 ## Bronnen
 

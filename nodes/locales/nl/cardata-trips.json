@@ -7,6 +7,12 @@
     "placeholder": {
       "name": "cardata-trips",
       "filePath": "standaard: <userDir>/cardata/trips-<id>.jsonl"
+    },
+    "error": {
+      "writeFailed": "rit kon niet naar __file__ worden geschreven: __error__"
+    },
+    "status": {
+      "writeFailed": "schrijven mislukt"
     }
   }
 }

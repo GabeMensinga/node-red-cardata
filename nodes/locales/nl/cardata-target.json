@@ -12,7 +12,8 @@
       "minutes": "minuten"
     },
     "status": {
-      "noAccount": "geen account ingesteld"
+      "noAccount": "geen account ingesteld",
+      "intervalClamped": "interval verhoogd naar __min__ min (REST-quotum)"
     }
   }
 }

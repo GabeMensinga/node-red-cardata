@@ -12,7 +12,8 @@
       "minutes": "minutes"
     },
     "status": {
-      "noAccount": "no account configured"
+      "noAccount": "no account configured",
+      "intervalClamped": "interval raised to __min__ min (REST quota)"
     }
   }
 }

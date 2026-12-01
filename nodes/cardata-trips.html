@@ -38,7 +38,8 @@
   <h3>Input</h3>
   <p>The full state object, as sent by <code>cardata-stream</code> (needs <code>/Odometer</code>
   and, for "at home"/pause detection, <code>/Position/Latitude</code>+<code>/Position/Longitude</code>
-  and <code>/AtSite</code>).</p>
+  and <code>/AtSite</code>). If <code>msg.updated</code> is present (it is, from <code>cardata-stream</code>), only
+  the paths listed there count as fresh readings; without it, everything counts as fresh.</p>
 
   <h3>Outputs</h3>
   <dl class="message-properties">

@@ -97,3 +97,25 @@ test('een laaddoel verstopt in een samengesteld veld wordt toch gevonden', () =>
   const { state } = p.parse(veld('vehicle.powertrain.electric.battery.chargingprofile.settingsList', { chargingTarget: 65 }))
   assert.strictEqual(state['/TargetSoc'], 65)
 })
+
+test('een lege waarde zet de toestand niet op 0', () => {
+  const p = new StateParser()
+  p.parse(veld('vehicle.vehicle.travelledDistance', 12345))
+  p.parse(veld('vehicle.powertrain.electric.battery.stateOfCharge.displayed', 76))
+  const { state, updated } = p.parse(Object.assign(
+    veld('vehicle.vehicle.travelledDistance', null),
+    veld('vehicle.powertrain.electric.battery.stateOfCharge.displayed', ''),
+    veld('vehicle.cabin.infotainment.navigation.currentLocation.latitude', null)
+  ))
+  assert.strictEqual(state['/Odometer'], 12345, 'een null-kilometerstand mag de oude niet overschrijven')
+  assert.strictEqual(state['/Soc'], 76)
+  assert.strictEqual(state['/Position/Latitude'], undefined)
+  assert.deepStrictEqual(updated, [], 'een lege waarde is geen vernieuwing')
+})
+
+test('updated noemt alleen de paden uit dit bericht', () => {
+  const p = new StateParser()
+  p.parse(veld('vehicle.vehicle.travelledDistance', 100))
+  const { updated } = p.parse(veld('vehicle.powertrain.electric.battery.stateOfCharge.displayed', 76))
+  assert.deepStrictEqual(updated, ['/Soc'])
+})

@@ -1,6 +1,8 @@
 'use strict'
 
+const path = require('node:path')
 const { CardataClient } = require('../lib/cardata-client')
+const { pickNewest, readTokenFile, writeTokenFile } = require('../lib/token-file')
 
 // Scope in één keer compleet aangevraagd (stream + REST-API), zodat een tweede
 // inlog-ronde zoals bij de losse cardata_api.py niet meer nodig is.
@@ -12,6 +14,9 @@ const DESCRIPTORS = [
   'vehicle.powertrain.electric.battery.stateOfCharge.displayed',
   'vehicle.powertrain.electric.battery.charging.acLimit.selected'
 ]
+
+// RFC 8628: bij slow_down moet de client het interval met 5 s verhogen.
+const SLOW_DOWN_STEP_S = 5
 
 /**
  * Config-node: bezit de BMW/MINI-tokens en deelt één CardataClient met de stream- en
@@ -42,7 +47,15 @@ module.exports = function (RED) {
       ? { lat: Number(config.homeLat), lon: Number(config.homeLon), radiusM: Number(config.homeRadiusM) || 150 }
       : null
 
-    const tokens = parseTokens(node.credentials && node.credentials.tokens)
+    // Credentials halen alleen de tokens van het laatste deploy; het tokenbestand heeft ook
+    // de vernieuwingen daarna. De nieuwste wint.
+    const tokenFile = path.join(RED.settings.userDir || '.', 'cardata', node.id + '.tokens.json')
+    const tokens = pickNewest(parseTokens(node.credentials && node.credentials.tokens), readTokenFile(tokenFile))
+
+    // Kwam de nieuwste tokens uit het bestand, dan weet de editor (die alleen credentials
+    // ziet) niet dat we ingelogd zijn. Zet ze in de cache; de volgende deploy bewaart ze.
+    if (tokens) RED.nodes.addCredentials(node.id, { tokens: JSON.stringify(tokens) })
+
     node.client = new CardataClient({
       clientId: config.clientId,
       vin: config.vin,
@@ -51,6 +64,11 @@ module.exports = function (RED) {
     })
     node.client.onTokensUpdated((nieuw) => {
       RED.nodes.addCredentials(node.id, { tokens: JSON.stringify(nieuw) })
+      try {
+        writeTokenFile(tokenFile, nieuw)
+      } catch (err) {
+        node.warn(RED._('cardata-account.warn.tokenFileFailed', { error: err.message }))
+      }
     })
 
     if (tokens) {
@@ -104,7 +122,8 @@ module.exports = function (RED) {
     CardataClient.pollLogin({ clientId: node.clientId, deviceCode: pending.deviceCode, verifier: pending.verifier })
       .then((result) => {
         if (!result.done) {
-          res.json({ ok: true, done: false })
+          if (result.slowDown) pending.intervalS += SLOW_DOWN_STEP_S
+          res.json({ ok: true, done: false, intervalS: pending.intervalS })
           return
         }
         pendingLogins.delete(req.params.id)

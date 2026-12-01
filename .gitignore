@@ -2,3 +2,6 @@ node_modules/
 package-lock.json
 *.log
 .DS_Store
+
+# Lokale graphify-analyse, geen broncode (opnieuw te maken met /graphify .)
+graphify-out/

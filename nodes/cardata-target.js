@@ -1,5 +1,7 @@
 'use strict'
 
+const { clampIntervalMinutes } = require('../lib/cardata-client')
+
 /**
  * Haalt het laaddoel op via de REST-API (niet streambaar voor elke auto). Quotum: 50
  * aanroepen per dag; het standaard-interval van een uur gebruikt er 24.
@@ -13,7 +15,13 @@ module.exports = function (RED) {
       node.status({ fill: 'red', shape: 'ring', text: RED._('cardata-target.status.noAccount') })
       return
     }
-    const intervalMs = (Number(config.intervalMinutes) || 60) * 60 * 1000
+    // Een te kort interval (of een negatief getal) verbruikt het dagquotum van 50 aanroepen
+    // in korte tijd; setInterval met een negatieve waarde draait zelfs elke milliseconde.
+    const intervalMinutes = clampIntervalMinutes(config.intervalMinutes)
+    if (intervalMinutes !== Number(config.intervalMinutes)) {
+      node.warn(RED._('cardata-target.status.intervalClamped', { min: intervalMinutes }))
+    }
+    const intervalMs = intervalMinutes * 60 * 1000
 
     function poll () {
       account.client.fetchTarget()

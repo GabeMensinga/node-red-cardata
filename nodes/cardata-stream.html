@@ -42,6 +42,10 @@
       <code>/Position/Longitude</code>, and <code>/AtSite</code> if a home location is set on
       the account). The stream only sends changes; this output always carries the full,
       merged picture, including after a Node-RED restart.</dd>
+    <dt><code>msg.updated</code> <span class="property-type">array</span></dt>
+    <dd>On output 1: the paths this particular message refreshed (for example
+      <code>["/Soc"]</code>), as opposed to the ones carried over from earlier messages.
+      <code>cardata-trips</code> uses it to tell a fresh odometer reading from an old one.</dd>
     <dt>2. unknown fields <span class="property-type">string</span></dt>
     <dd>Fields CarData sent that this node doesn't recognise yet — useful when BMW adds
       something new, or a different model streams different names.</dd>

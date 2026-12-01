@@ -7,6 +7,12 @@
     "placeholder": {
       "name": "cardata-trips",
       "filePath": "default: <userDir>/cardata/trips-<id>.jsonl"
+    },
+    "error": {
+      "writeFailed": "could not write trip to __file__: __error__"
+    },
+    "status": {
+      "writeFailed": "write failed"
     }
   }
 }

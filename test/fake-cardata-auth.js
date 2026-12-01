@@ -25,7 +25,10 @@ function startFakeCardataServer () {
     deviceCodes: new Map(),
     refreshTokens: new Set(),
     approveAfterPolls: 1,
-    telematicData: {}
+    telematicData: {},
+    refreshCount: 0,
+    refreshStatus: 200, // zet op 500 om een storing bij BMW na te bootsen
+    slowDownOnce: false
   }
 
   const authServer = http.createServer(async (req, res) => {
@@ -52,6 +55,11 @@ function startFakeCardataServer () {
           return
         }
         entry.polls++
+        if (state.slowDownOnce) {
+          state.slowDownOnce = false
+          json(res, 400, { error: 'slow_down' })
+          return
+        }
         if (entry.polls < state.approveAfterPolls) {
           json(res, 428, { error: 'authorization_pending' })
           return
@@ -69,6 +77,13 @@ function startFakeCardataServer () {
         return
       }
       if (grant === 'refresh_token') {
+        state.refreshCount++
+        if (state.refreshStatus !== 200) {
+          json(res, state.refreshStatus, { error: 'server_error' })
+          return
+        }
+        // Een kleine vertraging zodat gelijktijdige aanroepers elkaar echt overlappen.
+        await new Promise((resolve) => setTimeout(resolve, 20))
         const rt = params.get('refresh_token')
         if (!state.refreshTokens.has(rt)) {
           json(res, 400, { error: 'invalid_grant' })

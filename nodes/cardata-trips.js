@@ -21,23 +21,31 @@ module.exports = function (RED) {
     // Erbij schrijven in plaats van herschrijven: dat scheelt slijtage op de flash, en bij
     // een stroomstoring raak je hooguit de laatste regel kwijt.
     function schrijfRit (rit) {
-      fs.mkdir(path.dirname(filePath), { recursive: true }, () => {
-        fs.appendFile(filePath, JSON.stringify(rit) + '\n', () => {})
+      const fout = (err) => {
+        // Zonder dit is een volle SD-kaart of een onbeschrijfbaar pad stil: de rit gaat wel
+        // naar uitgang 1, maar staat nergens, en CarData bewaart zelf geen ritten.
+        node.error(RED._('cardata-trips.error.writeFailed', { file: filePath, error: err.message }))
+        node.status({ fill: 'red', shape: 'ring', text: RED._('cardata-trips.status.writeFailed') })
+      }
+      fs.mkdir(path.dirname(filePath), { recursive: true }, (err) => {
+        if (err) return fout(err)
+        fs.appendFile(filePath, JSON.stringify(rit) + '\n', (err2) => { if (err2) fout(err2) })
       })
     }
 
     function verwerk (result, send) {
       if (result.status) node.status(result.status)
       if (result.completed) schrijfRit(result.completed)
+      // Een kopie van de lopende rit: wie hem stroomafwaarts wijzigt, wijzigt anders de tracker.
       send([
         result.completed ? { payload: result.completed } : null,
-        result.inProgress ? { payload: result.inProgress } : null
+        result.inProgress ? { payload: structuredClone(result.inProgress) } : null
       ])
     }
 
     node.on('input', function (msg, send, done) {
       const s = (msg.payload && typeof msg.payload === 'object') ? msg.payload : {}
-      verwerk(tracker.onState(s), send)
+      verwerk(tracker.onState(s, Array.isArray(msg.updated) ? msg.updated : undefined), send)
       if (done) done()
     })
 

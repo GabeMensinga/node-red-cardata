@@ -101,3 +101,41 @@ test('na thuiskomen begint de volgende rit weer bij nul', () => {
   assert.ok(tweede, 'tweede rit rondt ook af')
   assert.strictEqual(tweede.km, 25, 'begint bij de kilometerstand van vertrek, niet bij 0')
 })
+
+test('een SoC-update tussen twee kilometerstanden is geen stilstand', () => {
+  const o = omgeving(Date.parse('2026-11-03T08:00:00Z'))
+  const km = (n) => ({ updated: ['/Odometer'], s: waar(WERK, { '/Odometer': n }) })
+  o.tracker.onState(km(1000).s, km(1000).updated)
+  o.verzet(1)
+  o.tracker.onState(km(1005).s, km(1005).updated)
+  // 12 minuten later alleen een SoC-bericht: de kilometerstand in de volledige toestand is
+  // dezelfde als eerst, maar die is niet vernieuwd. Dat is geen bewijs dat hij stilstond.
+  o.verzet(12)
+  o.tracker.onState(waar(WERK, { '/Odometer': 1005, '/Soc': 70 }), ['/Soc'])
+  o.verzet(1)
+  o.tracker.onState(waar(WERK, { '/Odometer': 1020 }), ['/Odometer'])
+  o.verzet(60)
+  const klaar = o.tracker.onTick().completed
+  assert.ok(klaar)
+  assert.strictEqual(klaar.pauzes.length, 0, 'geen pauze verzinnen uit een bericht zonder nieuwe kilometerstand')
+})
+
+test('een bericht zonder vernieuwde positie telt niet als "zelfde plek"', () => {
+  const o = omgeving(Date.parse('2026-11-03T08:00:00Z'))
+  o.tracker.onState(waar(WERK, { '/Odometer': 1000 }), ['/Odometer', '/Position/Latitude', '/Position/Longitude'])
+  o.verzet(1)
+  o.tracker.onState(waar(WERK, { '/Odometer': 1010 }), ['/Odometer'])
+  o.verzet(15)
+  o.tracker.onState(waar(WERK, { '/Odometer': 1010, '/Soc': 60 }), ['/Soc'])
+  assert.ok(!o.tracker.rit.stilGezien, 'oude positie + oude kilometerstand is geen bewijs')
+})
+
+test('zonder updated geldt alles als vers (bestaand gedrag)', () => {
+  const o = omgeving(Date.parse('2026-11-03T08:00:00Z'))
+  o.tracker.onState(waar(WERK, { '/Odometer': 1000 }))
+  o.verzet(1)
+  o.tracker.onState(waar(WERK, { '/Odometer': 1010 }))
+  o.verzet(15)
+  o.tracker.onState(waar(WERK, { '/Odometer': 1010 }))
+  assert.ok(o.tracker.rit.stilGezien)
+})
