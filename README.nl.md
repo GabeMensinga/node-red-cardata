@@ -70,8 +70,9 @@ toont; BMW vermeldt dat de beschikbaarheid per automodel kan verschillen):
 | `/Position/Latitude` | `vehicle.cabin.infotainment.navigation.currentLocation.latitude` | Positie (BMW stuurt die ook als plaatsbepaling in het menu van de auto uit staat); voor `/AtSite` en voor begin, einde en pauzes van ritten. |
 | `/Position/Longitude` | `vehicle.cabin.infotainment.navigation.currentLocation.longitude` | Idem. |
 
-De REST-container (via de knop "Container aanmaken") vraagt altijd precies deze drie,
-los van wat je voor de stream aanzet:
+Het laaddoel zit niet in de stream: dat komt uit de REST-container, die `cardata-target`
+polt. Die container (via de knop "Container aanmaken") vraagt altijd precies deze drie
+descriptors, los van wat je voor de stream aanzet:
 
 ```
 vehicle.powertrain.electric.battery.stateOfCharge.target

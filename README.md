@@ -68,8 +68,9 @@ notes that availability can vary by vehicle model):
 | `/Position/Latitude` | `vehicle.cabin.infotainment.navigation.currentLocation.latitude` | Position (BMW sends it whether or not GPS positioning is switched on in the car's menu); used for `/AtSite` and for trip start/end/pauses. |
 | `/Position/Longitude` | `vehicle.cabin.infotainment.navigation.currentLocation.longitude` | Same. |
 
-The REST container (made by the "Create container" button) always asks for exactly
-these three, regardless of what you enable for the stream:
+The charge target is not part of the stream: it comes from the REST container, which
+`cardata-target` polls. That container (made by the "Create container" button) always asks
+for exactly these three descriptors, regardless of what you enable for the stream:
 
 ```
 vehicle.powertrain.electric.battery.stateOfCharge.target
