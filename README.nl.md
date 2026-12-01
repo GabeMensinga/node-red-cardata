@@ -7,10 +7,6 @@ de auto zelf, want CarData houdt zelf geen ritgeschiedenis bij.
 
 *[English version of this page](README.md).*
 
-Opvolger van [cardata-nodered](https://github.com/GabeMensinga/cardata-nodered), dat een
-flow genereerde om met de hand te importeren. Dit pakket installeer je zoals elk ander
-Node-RED-pakket, en je logt in vanuit de editor — geen losse Python/`uv`-stap meer nodig.
-
 ## Eisen
 
 | | |
@@ -47,6 +43,44 @@ Node-RED-pakket, en je logt in vanuit de editor — geen losse Python/`uv`-stap 
    op een `victron-virtual`-node (EV-apparaat) voor VRM/Dynamic ESS. Het voorbeeld heeft
    daar debug-nodes staan, zodat het ook zonder die dependency draait.
 
+## Draai je al cardata-nodered?
+
+BMW staat maar **één streamverbinding per account** toe, ongeacht via welke client/app
+die loopt. Stop dus eerst wat die verbinding nu vasthoudt (de `mqtt in`-node in de oude
+flow, of `cardata_probe.py stream`) voordat je `cardata-stream` uitrolt — dit is een
+omzetting, geen test naast elkaar. Inloggen en de REST-kant (container, laaddoel) hebben
+deze beperking niet, dus die kun je al vooraf instellen en testen zonder de draaiende
+flow te raken.
+
+## Datapunten aanzetten in het CarData-portaal
+
+Zet bij het instellen van de datastream voor je client deze technical descriptors aan —
+dit zijn de velden die `cardata-stream` herkent (gecontroleerd tegen
+[evcc's CarData-descriptorlijst](https://docs.evcc.io/en/vehicles/bmw-cardata), die zelf
+ook vermeldt dat de beschikbaarheid per automodel kan verschillen):
+
+| Veld | Technical descriptor |
+| --- | --- |
+| `/Soc` | `vehicle.powertrain.electric.battery.stateOfCharge.displayed` |
+| `/TargetSoc` | `vehicle.powertrain.electric.battery.stateOfCharge.target` (valt terug op de REST-poll van `cardata-target` als jouw auto dit niet streamt) |
+| `/RangeToGo` | `vehicle.drivetrain.electricEngine.kombiRemainingElectricRange` |
+| `/Odometer` | `vehicle.vehicle.travelledDistance` |
+| `/ChargingState` | `vehicle.drivetrain.electricEngine.charging.status` |
+| `/Position/Latitude`, `/Position/Longitude` | `vehicle.cabin.infotainment.navigation.currentLocation.latitude` / `....longitude` |
+| `/Ac/Power` | een descriptor die eindigt op `battery.charging.power` — staat **niet** in de hierboven genoemde catalogus van BMW/evcc; niet elk model streamt een vermogenswaarde, check de descriptorlijst van je eigen auto in het portaal |
+
+De REST-container (via de knop "Container aanmaken") vraagt altijd precies deze drie,
+los van wat je voor de stream aanzet:
+
+```
+vehicle.powertrain.electric.battery.stateOfCharge.target
+vehicle.powertrain.electric.battery.stateOfCharge.displayed
+vehicle.powertrain.electric.battery.charging.acLimit.selected
+```
+
+BMW begrenst de REST-kant ook op 50 aanroepen/dag per account — het standaard-interval
+van `cardata-target` (elk uur) gebruikt er 24.
+
 ## MQTT-instellingen: uitgezocht op het echte toestel, niet zomaar aanpassen
 
 | | | |
@@ -67,8 +101,8 @@ weet niets van je thuisbatterij of aansluiting — daarvoor zet je er een energi
 naast (Dynamic ESS, of je eigen oplossing).
 
 Het laaddoel (`stateOfCharge.target`) is niet voor elke auto streambaar, vandaar dat
-`cardata-target` de REST-API polt — met een eigen quotum (50 aanroepen/dag, het
-standaard-interval van een uur gebruikt er 24).
+`cardata-target` de REST-API polt (zie [Datapunten](#datapunten-aanzetten-in-het-cardata-portaal)
+voor het quotum).
 
 ## Ritten
 
