@@ -22,12 +22,13 @@
       "loggedIn": "ingelogd",
       "notLoggedIn": "niet ingelogd",
       "failed": "mislukt: __error__",
-      "instructions": "Open onderstaande link en vul code __code__ in:",
+      "instructions": "Open de inlogpagina en vul de code in die hieronder staat",
       "success": "ingelogd",
       "unreachable": "kon Node-RED niet bereiken",
       "notDeployed": "node nog niet uitgerold — klik eerst op Deploy",
       "noAttempt": "geen inlogpoging bezig",
-      "expired": "code verlopen, probeer opnieuw"
+      "expired": "code verlopen, probeer opnieuw",
+      "codeLabel": "Code"
     },
     "container": {
       "busy": "bezig…",

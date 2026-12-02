@@ -25,34 +25,20 @@ de auto zelf, want CarData houdt zelf geen ritgeschiedenis bij.
 | `cardata-target` | Haalt het laaddoel op via de REST-API (niet elke auto streamt dit) — standaard elk uur. |
 | `cardata-trips` | Bouwt ritten (afstand, duur, pauzes) uit de toestand die `cardata-stream` stuurt. Optioneel; alleen aansluiten als je ritgeschiedenis wilt. |
 
-## Installeren
+## Eerst CarData instellen
 
-1. Vanuit de Node-RED-editor: **Menu → Manage palette → Install**, zoek op
-   `node-red-contrib-cardata`. Herstart Node-RED daarna; de nodes staan dan onder
-   **cardata** in het palet.
-2. In het CarData-portaal: maak een client aan en abonneer hem op "stream" — noteer het
+Doe dit **voordat** je de nodes installeert, anders hebben ze niets om mee te verbinden:
+
+1. Maak in het MyBMW- of MyMINI-webportaal (niet de app) een CarData-client aan
+   ("Create CarData Client"), autoriseer beide scopes `cardata:api:read` en
+   `cardata:streaming:read`, en zet **CarData API** en **CarData Stream** aan. Noteer het
    client-ID.
-3. In Node-RED: **Import → Examples → node-red-contrib-cardata → cardata-victron**: de
-   complete flow, met het virtuele EV-apparaat al aangesloten (daarvoor is
-   `@victronenergy/node-red-contrib-victron` nodig; zonder Victron gebruik je `cardata-basic`, die eindigt
-   in debug-nodes). Open de `cardata-account`-node, vul het client-ID en het VIN in, en
-   deploy eenmalig.
-4. Klik op **Inloggen** op de account-node: die toont een link en een code — open de
-   link, vul de code in, bevestig met je MINI/BMW-account. De node pollt automatisch en
-   toont "ingelogd" zodra het gelukt is.
-5. Klik op **Container aanmaken** (nodig voor het laaddoel) — vult het container-ID zelf
-   in, of plak er een die je al eerder met de CarData-API hebt gemaakt.
-6. Open de **Electric vehicle**-node (`victron-virtual`) en vul hetzelfde VIN in en de
-   accucapaciteit in kWh — CarData heeft daar geen veld voor. Controleer het merk en kies
-   je **EV Charger** als je er een op hetzelfde systeem hebt (dat koppelt de auto aan de
-   lader, zodat Dynamic ESS weet welke lader welke auto laadt; het enige veld dat het
-   voorbeeld niet kan voorinvullen, want het instance verschilt per installatie). Het
-   apparaat verschijnt dan in VRM als EV, gevoed door `cardata-stream` (toestand) en
-   `cardata-target` (laaddoel).
+2. Vink de datapunten hieronder aan en bewaar de selectie.
 
-Het node-ID van het virtuele apparaat staat in het voorbeeld bewust vast: het device-instance
-van een Victron virtual device hangt aan dat ID, dus een nieuw ID betekent een tweede
-apparaat in VRM.
+Officiële pagina's: [BMW Group CarData](https://www.bmwgroup.com/en/innovation/connected-car/cardata.html)
+en de [MINI CarData FAQ](https://www.mini.co.uk/en-gb/utilities/mini/api/assets/cardata/CarDataFAQ_mini_gb_en.pdf)
+(Verenigd Koninkrijk; menunamen verschillen per markt). Een stapsgewijze gids van de community:
+[BavarianData portal setup](https://github.com/JustChr/BavarianData/wiki/Getting-Started-1-BMW-Portal-Setup).
 
 ## Datapunten aanzetten in het CarData-portaal
 
@@ -85,6 +71,33 @@ van `cardata-target` (elk uur) gebruikt er 24 — en staat maar **één streamve
 account** tegelijk toe, ongeacht via welke client/app die loopt (dus `cardata-stream` en
 bijvoorbeeld de CarData-app of een andere tool kunnen niet allebei tegelijk de stream
 vasthouden).
+
+## Installeren
+
+1. Vanuit de Node-RED-editor: **Menu → Manage palette → Install**, zoek op
+   `node-red-contrib-cardata`. Herstart Node-RED daarna; de nodes staan dan onder
+   **cardata** in het palet.
+2. In Node-RED: **Import → Examples → node-red-contrib-cardata → cardata-victron**: de
+   complete flow, met het virtuele EV-apparaat al aangesloten (daarvoor is
+   `@victronenergy/node-red-contrib-victron` nodig; zonder Victron gebruik je `cardata-basic`, die eindigt
+   in debug-nodes). Open de `cardata-account`-node, vul het client-ID en het VIN in, en
+   deploy eenmalig.
+3. Klik op **Inloggen** op de account-node: die toont een link en een code. De link gaat naar de BMW- of
+   MINI-inlogpagina, afhankelijk van je account. Open hem, vul de code in, bevestig met je MINI/BMW-account. De node pollt automatisch en
+   toont "ingelogd" zodra het gelukt is.
+4. Klik op **Container aanmaken** (nodig voor het laaddoel) — vult het container-ID zelf
+   in, of plak er een die je al eerder met de CarData-API hebt gemaakt.
+5. Open de **Electric vehicle**-node (`victron-virtual`) en vul hetzelfde VIN in en de
+   accucapaciteit in kWh — CarData heeft daar geen veld voor. Controleer het merk en kies
+   je **EV Charger** als je er een op hetzelfde systeem hebt (dat koppelt de auto aan de
+   lader, zodat Dynamic ESS weet welke lader welke auto laadt; het enige veld dat het
+   voorbeeld niet kan voorinvullen, want het instance verschilt per installatie). Het
+   apparaat verschijnt dan in VRM als EV, gevoed door `cardata-stream` (toestand) en
+   `cardata-target` (laaddoel).
+
+Het node-ID van het virtuele apparaat staat in het voorbeeld bewust vast: het device-instance
+van een Victron virtual device hangt aan dat ID, dus een nieuw ID betekent een tweede
+apparaat in VRM.
 
 ## MQTT-instellingen: uitgezocht op het echte toestel, niet zomaar aanpassen
 

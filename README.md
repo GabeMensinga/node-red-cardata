@@ -25,32 +25,20 @@ position, since CarData itself keeps no trip history.
 | `cardata-target` | Polls the charge target through the REST API (not every vehicle streams it) — hourly by default. |
 | `cardata-trips` | Builds trips (distance, duration, pauses) from `cardata-stream`'s state output. Optional; wire it in only if you want trip history. |
 
-## Install
+## Set up CarData first
 
-1. From the Node-RED editor: **Menu → Manage palette → Install**, search for
-   `node-red-contrib-cardata`. Restart Node-RED afterwards; the nodes appear under
-   **cardata** in the palette.
-2. In the CarData portal: create a client and subscribe it to "stream" — note the client
-   ID.
-3. In Node-RED: **Import → Examples → node-red-contrib-cardata → cardata-victron**: the
-   complete flow, with the virtual EV device already wired up (it needs
-   `@victronenergy/node-red-contrib-victron`; without Victron use `cardata-basic`, which ends in debug
-   nodes). Open the `cardata-account` node, fill in the client ID and VIN, and deploy
-   once.
-4. Click **Log in** on the account node: it shows a link and a code — open the link,
-   enter the code, confirm with your MINI/BMW account. The node polls automatically and
-   shows "logged in" once done.
-5. Click **Create container** (needed for the charge target) — fills in the container ID
-   itself, or paste one you already created with the CarData API.
-6. Open the **Electric vehicle** node (`victron-virtual`) and fill in the same VIN and the
-   battery capacity in kWh — CarData has no capacity field. Check the brand, and pick your
-   **EV Charger** if you have one on the same system (that links the car to the charger,
-   so Dynamic ESS knows which charger charges which car; it's the one setting the example
-   can't pre-fill, because the instance differs per installation). The device then shows
-   up in VRM as an EV, fed by `cardata-stream` (state) and `cardata-target` (charge target).
+Do this **before** installing the nodes, otherwise there is nothing for them to connect to:
 
-The virtual device's node ID is kept stable in the example: a Victron virtual device's
-instance is tied to that ID, so a new ID means a second device in VRM.
+1. In the MyBMW / MyMINI web portal (not the app), create a CarData client
+   ("Create CarData Client"), authorize both scopes `cardata:api:read` and
+   `cardata:streaming:read`, and switch on **CarData API** and **CarData Stream**. Note the
+   client ID.
+2. Tick the data points below and save the selection.
+
+Official pages: [BMW Group CarData](https://www.bmwgroup.com/en/innovation/connected-car/cardata.html)
+and [MINI CarData FAQ](https://www.mini.co.uk/en-gb/utilities/mini/api/assets/cardata/CarDataFAQ_mini_gb_en.pdf)
+(UK; menu names differ per market). A step-by-step guide by the community:
+[BavarianData portal setup](https://github.com/JustChr/BavarianData/wiki/Getting-Started-1-BMW-Portal-Setup).
 
 ## Data points to enable in the CarData portal
 
@@ -82,6 +70,31 @@ BMW also rate-limits the REST side to 50 calls/day per account — `cardata-targ
 hourly default uses 24 of those — and allows only **one streaming connection per
 account** at a time, regardless of which client/app opens it (so `cardata-stream` and,
 say, the CarData app or another tool can't both hold the stream at once).
+
+## Install
+
+1. From the Node-RED editor: **Menu → Manage palette → Install**, search for
+   `node-red-contrib-cardata`. Restart Node-RED afterwards; the nodes appear under
+   **cardata** in the palette.
+2. In Node-RED: **Import → Examples → node-red-contrib-cardata → cardata-victron**: the
+   complete flow, with the virtual EV device already wired up (it needs
+   `@victronenergy/node-red-contrib-victron`; without Victron use `cardata-basic`, which ends in debug
+   nodes). Open the `cardata-account` node, fill in the client ID and VIN, and deploy
+   once.
+3. Click **Log in** on the account node: it shows a link and a code. The link goes to the BMW or MINI
+   login page, whichever belongs to your account. Open it, enter the code, confirm with your MINI/BMW account. The node polls automatically and
+   shows "logged in" once done.
+4. Click **Create container** (needed for the charge target) — fills in the container ID
+   itself, or paste one you already created with the CarData API.
+5. Open the **Electric vehicle** node (`victron-virtual`) and fill in the same VIN and the
+   battery capacity in kWh — CarData has no capacity field. Check the brand, and pick your
+   **EV Charger** if you have one on the same system (that links the car to the charger,
+   so Dynamic ESS knows which charger charges which car; it's the one setting the example
+   can't pre-fill, because the instance differs per installation). The device then shows
+   up in VRM as an EV, fed by `cardata-stream` (state) and `cardata-target` (charge target).
+
+The virtual device's node ID is kept stable in the example: a Victron virtual device's
+instance is tied to that ID, so a new ID means a second device in VRM.
 
 ## MQTT settings: tuned on the actual hardware, don't change lightly
 

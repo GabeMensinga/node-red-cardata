@@ -61,8 +61,14 @@
                 return
               }
               // Als DOM-elementen, niet als HTML-string: de URI komt uit een serverantwoord.
-              uitleg.text(def._('cardata-account.login.instructions', { code: data.userCode }) + ' ')
-              $('<a target="_blank" rel="noopener">').attr('href', data.verificationUri).text(data.verificationUri).appendTo(uitleg)
+              // De code staat op een eigen regel, in een eigen vak en zonder leesteken erachter:
+              // een dubbele punt direct na de code lijkt anders deel van de code.
+              $('<div>').text(def._('cardata-account.login.instructions')).appendTo(uitleg)
+              $('<div>').append($('<a target="_blank" rel="noopener">').attr('href', data.verificationUri).text(data.verificationUri)).appendTo(uitleg)
+              $('<div style="margin-top:8px">')
+                .append($('<span>').text(def._('cardata-account.login.codeLabel') + ' '))
+                .append($('<code style="font-size:1.3em;font-weight:bold;padding:2px 8px;background:#eee;border:1px solid #ccc;border-radius:3px;letter-spacing:2px;user-select:all">').text(data.userCode))
+                .appendTo(uitleg)
               poll(uitleg, data.intervalS || 5)
             })
             .fail(function () {

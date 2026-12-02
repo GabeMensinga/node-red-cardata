@@ -22,12 +22,13 @@
       "loggedIn": "logged in",
       "notLoggedIn": "not logged in",
       "failed": "failed: __error__",
-      "instructions": "Open the link below and enter code __code__:",
+      "instructions": "Open the login page and enter the code shown below",
       "success": "logged in",
       "unreachable": "could not reach Node-RED",
       "notDeployed": "node not deployed yet — click Deploy first",
       "noAttempt": "no login in progress",
-      "expired": "code expired, try again"
+      "expired": "code expired, try again",
+      "codeLabel": "Code"
     },
     "container": {
       "busy": "creating…",
