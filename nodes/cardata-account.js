@@ -1,11 +1,12 @@
 'use strict'
 
+const fs = require('node:fs')
 const path = require('node:path')
 const { CardataClient } = require('../lib/cardata-client')
 const { pickNewest, readTokenFile, writeTokenFile } = require('../lib/token-file')
 
-// Scope in één keer compleet aangevraagd (stream + REST-API), zodat een tweede
-// inlog-ronde zoals bij de losse cardata_api.py niet meer nodig is.
+// Scope in één keer compleet aangevraagd (stream + REST-API), zodat er geen tweede
+// inlog-ronde nodig is voor het laaddoel.
 const SCOPES = 'authenticate_user openid cardata:streaming:read cardata:api:read'
 
 // Het laaddoel plus wat context; de stream levert de rest al.
@@ -21,12 +22,16 @@ const SLOW_DOWN_STEP_S = 5
 /**
  * Config-node: bezit de BMW/MINI-tokens en deelt één CardataClient met de stream- en
  * target-node. Device-code-login en tokenvernieuwing horen hier, niet in de nodes die
- * er gebruik van maken — zelfde opzet als peblar-charger.js met zijn PeblarClient.
+ * er gebruik van maken.
  */
 module.exports = function (RED) {
   // Inlogpogingen zijn kortstondig en horen niet in de node zelf: de editor kan de
   // start-aanvraag doen vóór de node voor het eerst is opgeslagen.
   const pendingLogins = new Map()
+  // Een tokenvernieuwing die nog loopt als de node bij een redeploy sluit. De nieuwe node
+  // wacht daarop, anders leest hij het tokenbestand voordat de oude het bijwerkt en
+  // vernieuwt hij met een refresh-token die BMW misschien al heeft ingewisseld.
+  const lopendeVernieuwing = new Map()
 
   function parseTokens (raw) {
     if (!raw) return null
@@ -42,10 +47,18 @@ module.exports = function (RED) {
     const node = this
 
     node.clientId = config.clientId
-    node.vin = config.vin
-    node.homeLocation = (config.homeLat && config.homeLon)
-      ? { lat: Number(config.homeLat), lon: Number(config.homeLon), radiusM: Number(config.homeRadiusM) || 150 }
+    // VIN en thuislocatie staan in de credentials, zodat ze niet meekomen in een
+    // geexporteerde flow. Oudere flows hadden ze nog als gewone eigenschap.
+    const cred = node.credentials || {}
+    const vin = cred.vinPrivate || config.vin
+    const homeLat = Number(cred.homeLatPrivate || config.homeLat)
+    const homeLon = Number(cred.homeLonPrivate || config.homeLon)
+    node.vin = vin
+    // Number('') is 0: een lege of onleesbare locatie is geen locatie (en niet 0,0).
+    node.homeLocation = (homeLat && homeLon && Number.isFinite(homeLat) && Number.isFinite(homeLon))
+      ? { lat: homeLat, lon: homeLon, radiusM: Number(config.homeRadiusM) || 150 }
       : null
+    if (!cred.vinPrivate && config.vin) node.warn(RED._('cardata-account.warn.legacyVin'))
 
     // Credentials halen alleen de tokens van het laatste deploy; het tokenbestand heeft ook
     // de vernieuwingen daarna. De nieuwste wint.
@@ -58,7 +71,7 @@ module.exports = function (RED) {
 
     node.client = new CardataClient({
       clientId: config.clientId,
-      vin: config.vin,
+      vin,
       containerId: config.containerId,
       tokens
     })
@@ -71,23 +84,44 @@ module.exports = function (RED) {
       }
     })
 
-    if (tokens) {
-      node.client.startAutoRefresh({
-        onError: (err) => node.warn(RED._('cardata-account.warn.refreshFailed', { error: err.message }))
-      })
-    } else {
-      node.warn(RED._('cardata-account.warn.notLoggedIn'))
-    }
+    let gesloten = false
+    const vorige = lopendeVernieuwing.get(node.id) || Promise.resolve()
+    lopendeVernieuwing.delete(node.id)
+    vorige.catch(() => {}).then(() => {
+      if (gesloten) return
+      // Heeft de vorige node net vernieuwd, dan staan de nieuwste tokens nu in het bestand.
+      const vers = readTokenFile(tokenFile)
+      if (vers && pickNewest(node.client.tokens, vers) !== node.client.tokens) node.client.setTokens(vers)
+      if (node.client.tokens) {
+        node.client.startAutoRefresh({
+          onError: (err) => node.error(RED._('cardata-account.warn.refreshFailed', { error: err.message }))
+        })
+      } else {
+        node.warn(RED._('cardata-account.warn.notLoggedIn'))
+      }
+    })
 
-    node.on('close', function () {
+    node.on('close', function (removed, done) {
+      gesloten = true
       node.client.stopAutoRefresh()
       pendingLogins.delete(node.id)
+      if (node.client._refreshing) lopendeVernieuwing.set(node.id, node.client._refreshing)
+      // Verwijderd (niet alleen herstart): tokens en bewaarde toestand horen niet te blijven.
+      if (removed) {
+        for (const f of [tokenFile, path.join(path.dirname(tokenFile), node.id + '.state.json')]) {
+          try { fs.unlinkSync(f) } catch (e) { /* bestond niet */ }
+        }
+      }
+      done()
     })
   }
 
   RED.nodes.registerType('cardata-account', CardataAccountNode, {
     credentials: {
-      tokens: { type: 'password' }
+      tokens: { type: 'password' },
+      vinPrivate: { type: 'text' },
+      homeLatPrivate: { type: 'text' },
+      homeLonPrivate: { type: 'text' }
     }
   })
 
@@ -129,7 +163,7 @@ module.exports = function (RED) {
         pendingLogins.delete(req.params.id)
         node.client.setTokens(result.tokens)
         node.client.startAutoRefresh({
-          onError: (err) => node.warn(RED._('cardata-account.warn.refreshFailed', { error: err.message }))
+          onError: (err) => node.error(RED._('cardata-account.warn.refreshFailed', { error: err.message }))
         })
         res.json({ ok: true, done: true })
       })

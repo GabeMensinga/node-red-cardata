@@ -172,3 +172,21 @@ test('"niet laden" zet het vermogen op 0, ook als er nog geen vermogen bekend wa
   q.restore({ '/ChargingState': 0, '/Soc': 45 })
   assert.strictEqual(q.state['/Ac/Power'], 0)
 })
+
+test('een onbekende laadstatus telt als niet laden en zet het vermogen op 0 (issue #5)', () => {
+  const p = new StateParser()
+  p.parse(veld('vehicle.powertrain.electric.battery.charging.status', 'CHARGINGACTIVE'))
+  p.parse(veld('vehicle.powertrain.electric.battery.charging.power', 7.4))
+  const r = p.parse(veld('vehicle.powertrain.electric.battery.charging.status', 'SOMETHINGNEW'))
+  assert.strictEqual(r.state['/ChargingState'], 0)
+  assert.strictEqual(r.state['/Ac/Power'], 0)
+  assert.ok(r.warnings.some(w => w.includes('SOMETHINGNEW')))
+})
+
+test('laadvermogen volgt de eenheid uit het bericht, niet de gok (issue #5)', () => {
+  const p = new StateParser()
+  const msg = { data: { 'vehicle.powertrain.electric.battery.charging.power': { value: 80, unit: 'W' } } }
+  assert.strictEqual(p.parse(msg).state['/Ac/Power'], 80)
+  const kw = { data: { 'vehicle.powertrain.electric.battery.charging.power': { value: 7.4, unit: 'kW' } } }
+  assert.strictEqual(p.parse(kw).state['/Ac/Power'], 7400)
+})

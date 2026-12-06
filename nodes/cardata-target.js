@@ -23,15 +23,20 @@ module.exports = function (RED) {
     }
     const intervalMs = intervalMinutes * 60 * 1000
 
+    // Alleen doorsturen als het doel verandert. victron-virtual zet bij elk bericht
+    // LastUpdated/EvContact op nu, en dit komt van BMW's servers, niet uit de auto.
+    let laatste = null
     function poll () {
       account.client.fetchTarget()
         .then(({ targetSoc }) => {
           node.status({ fill: 'green', shape: 'dot', text: targetSoc + '% ' + new Date().toLocaleTimeString() })
+          if (targetSoc === laatste) return
+          laatste = targetSoc
           node.send({ payload: { '/TargetSoc': targetSoc } })
         })
         .catch((err) => {
           node.status({ fill: 'red', shape: 'ring', text: err.message })
-          node.warn(err.message)
+          node.error(err.message)
         })
     }
 

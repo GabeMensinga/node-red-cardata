@@ -6,13 +6,14 @@ const path = require('node:path')
 const { StateParser } = require('../lib/cardata-parse')
 const { nextBackoffMs } = require('../lib/cardata-client')
 
-// Uniek per node: twee cardata-stream-nodes (twee voertuigen) met hetzelfde MQTT
-// client-ID zouden elkaar van de broker af duwen bij het verbinden.
+// BMW staat één streamverbinding per account toe; alle voertuigen van dat account komen
+// over die ene verbinding. Gebruik dus één cardata-stream-node per account. Een tweede
+// verbruiker (nog een Node-RED, een testscript) duwt deze van de broker af.
 const MQTT_CLIENT_ID_PREFIX = 'venus-cardata-'
 
-// Node-RED maakt de nodes één voor één aan; een bericht uit de constructor komt aan voordat
-// de nodes stroomafwaarts bestaan en verdwijnt dan stil. Even wachten lost dat op.
-const RESTORE_DELAY_MS = 2000
+// Pas na zo lang verbonden zijn telt een verbinding als geslaagd en begint de wachttijd
+// weer bij 5 s. Anders duwen twee verbruikers elkaar elke 5 s van de broker af.
+const STABIEL_NA_MS = 60 * 1000
 
 /**
  * Verbindt met de CarData-stream, parseert naar paden, en stuurt de volledige toestand
@@ -32,14 +33,19 @@ module.exports = function (RED) {
     const stateFile = path.join(RED.settings.userDir || '.', 'cardata', account.id + '.state.json')
     const parser = new StateParser({ home: account.homeLocation })
 
-    let restoreTimer = null
+    // De bewaarde toestand gaat NIET meteen naar buiten: victron-virtual zet bij elk bericht
+    // LastUpdated/EvContact (en bij een positie LastUpdated/Location) op nu, en dan lijkt
+    // dagen oude informatie na een herstart vers uit de auto. victron-virtual bewaart Soc,
+    // TargetSoc en Odometer zelf. De toestand vult alleen de berichten aan die de auto
+    // daarna stuurt (BMW stuurt alleen wijzigingen).
     try {
       parser.restore(JSON.parse(fs.readFileSync(stateFile, 'utf8')))
-      restoreTimer = setTimeout(() => {
-        node.send([{ payload: Object.assign({}, parser.state) }, null])
-        node.status({ fill: 'blue', shape: 'dot', text: RED._('cardata-stream.status.restored', { n: Object.keys(parser.state).length }) })
-      }, RESTORE_DELAY_MS)
+      node.status({ fill: 'blue', shape: 'dot', text: RED._('cardata-stream.status.restored', { n: Object.keys(parser.state).length }) })
     } catch (err) { /* geen eerdere toestand, of onleesbaar: begin leeg */ }
+
+    // Zonder thuislocatie geen /AtSite, en zonder /AtSite koppelt victron-virtual de auto
+    // nooit aan de gekozen EV-lader. Dat gaat stil mis, dus hier melden.
+    if (!account.homeLocation) node.warn(RED._('cardata-stream.warn.noHome'))
 
     let saveTimer = null
     function saveStateSoon () {
@@ -58,6 +64,8 @@ module.exports = function (RED) {
     let closed = false
     let reconnectTimer = null
     let attempt = 0
+    let verbondenSinds = 0
+    let wachtOpEinde = false
 
     function subscribe () {
       client.subscribe(account.client.subscribeTopic(), { qos: 0 })
@@ -94,7 +102,7 @@ module.exports = function (RED) {
       const mine = mqtt.connect(Object.assign({}, opts, { reconnectPeriod: 0 }))
       client = mine
       mine.on('connect', () => {
-        attempt = 0
+        verbondenSinds = Date.now()
         subscribe()
         node.status({ fill: 'green', shape: 'dot', text: RED._('cardata-stream.status.connected') })
       })
@@ -119,23 +127,39 @@ module.exports = function (RED) {
           result.unknown.length ? { payload: result.unknown.join('\n') } : null
         ])
       })
+      // De broker zegt bij MQTT v5 waarom hij de verbinding sluit; 0x8E (session taken
+      // over) betekent dat een andere verbruiker op hetzelfde account is verbonden.
+      mine.on('disconnect', (packet) => {
+        node.warn(RED._('cardata-stream.warn.disconnected', { code: '0x' + Number(packet && packet.reasonCode).toString(16) }))
+      })
       mine.on('close', () => {
         // Alleen de huidige verbinding plant een nieuwe; een bewust afgesloten oude niet.
         if (closed || mine !== client) return
+        if (verbondenSinds && Date.now() - verbondenSinds >= STABIEL_NA_MS) attempt = 0
+        verbondenSinds = 0
         scheduleReconnect()
       })
-      mine.on('error', (err) => node.warn(err.message))
+      mine.on('error', (err) => node.error(err.message))
     }
 
     // Bij elke tokenvernieuwing moet de verbinding opnieuw: het wachtwoord (id_token) van
     // de vorige verbinding werkt dan niet meer, en de broker controleert dat alleen bij
     // het verbinden zelf, niet lopend.
+    //
+    // Twee 'tokens'-gebeurtenissen vlak na elkaar mogen geen twee verbindingen opleveren:
+    // staat er al een herverbinding klaar, dan gebruikt die vanzelf de nieuwste tokens.
     function opNieuweTokens () {
+      attempt = 0
+      clearTimeout(reconnectTimer)
+      if (wachtOpEinde) return
       const oud = client
       client = null
-      attempt = 0
-      if (oud) oud.end(true, {}, connect)
-      else connect()
+      if (!oud) return connect()
+      wachtOpEinde = true
+      oud.end(true, {}, () => {
+        wachtOpEinde = false
+        connect()
+      })
     }
     account.client.on('tokens', opNieuweTokens)
 
@@ -145,7 +169,6 @@ module.exports = function (RED) {
     node.on('close', function (done) {
       closed = true
       clearTimeout(saveTimer)
-      clearTimeout(restoreTimer)
       clearTimeout(reconnectTimer)
       account.client.removeListener('tokens', opNieuweTokens)
       if (client) client.end(true, {}, done)

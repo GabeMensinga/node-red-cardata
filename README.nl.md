@@ -14,14 +14,14 @@ de auto zelf, want CarData houdt zelf geen ritgeschiedenis bij.
 | Node-RED | 3.0 of nieuwer |
 | Node.js | 18 of nieuwer |
 | CarData | een client aangemaakt in het [CarData-portaal](https://www.bmw.com/cardata), geabonneerd op "stream" |
-| Victron VRM (optioneel) | `@victronenergy/node-red-contrib-victron` (standaard aanwezig op Venus OS; staat niet op npm) voor de `victron-virtual`-node (EV-apparaat) waar dit pakket zijn uitvoer voor bedoelt |
+| Victron VRM (optioneel) | `@victronenergy/node-red-contrib-victron` **1.7.30 of nieuwer** (het voorbeeld gebruikt `ev_brand`), voor de `victron-virtual`-node (EV-apparaat) waar dit pakket zijn uitvoer voor bedoelt. Staat op npm, en is alleen op het Venus OS-image **Large** standaard aanwezig. |
 
 ## Nodes
 
 | Node | Doet |
 | --- | --- |
-| `cardata-account` | Config-node: client-ID, VIN, inloggen (device-code flow, knop in de editor), container-ID (ook een knop), thuislocatie. Deelt één client — en de tokenvernieuwing — met alle nodes hieronder. |
-| `cardata-stream` | Verbindt met de CarData MQTT-stream, parseert naar vlakke paden, en stuurt de volledige actuele toestand — klaar om op `victron-virtual` aan te sluiten. Herverbindt automatisch bij tokenvernieuwing, en herstelt de toestand na een herstart van Node-RED. |
+| `cardata-account` | Config-node: client-ID, VIN, inloggen (device-code flow, knop in de editor), container-ID (ook een knop), thuislocatie. VIN en thuislocatie staan in de credentials, zodat ze niet meekomen in een geëxporteerde flow. Deelt één client — en de tokenvernieuwing — met alle nodes hieronder. |
+| `cardata-stream` | Verbindt met de CarData MQTT-stream, parseert naar vlakke paden, en stuurt de volledige actuele toestand — klaar om op `victron-virtual` aan te sluiten. Herverbindt automatisch bij tokenvernieuwing. Onthoudt de laatste toestand over een herstart heen, maar stuurt die pas mee met de volgende echte update uit de auto, zodat VRM oude gegevens niet als vers toont. |
 | `cardata-target` | Haalt het laaddoel op via de REST-API (niet elke auto streamt dit) — standaard elk uur. |
 | `cardata-trips` | Bouwt ritten (afstand, duur, pauzes) uit de toestand die `cardata-stream` stuurt. Optioneel; alleen aansluiten als je ritgeschiedenis wilt. |
 
@@ -94,6 +94,10 @@ vasthouden).
    voorbeeld niet kan voorinvullen, want het instance verschilt per installatie). Het
    apparaat verschijnt dan in VRM als EV, gevoed door `cardata-stream` (toestand) en
    `cardata-target` (laaddoel).
+6. **EV Charger gekozen? Vul dan ook de thuislocatie in** op de account-node. De auto wordt
+   alleen aan de lader gekoppeld als hij thuis staat (`/AtSite`), en zonder thuislocatie
+   wordt dat nooit gezet: de koppeling komt er dan stilletjes niet. `cardata-stream`
+   waarschuwt bij het opstarten als hij ontbreekt.
 
 Het node-ID van het virtuele apparaat staat in het voorbeeld bewust vast: het device-instance
 van een Victron virtual device hangt aan dat ID, dus een nieuw ID betekent een tweede
