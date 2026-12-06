@@ -18,7 +18,9 @@
       "fields": "__n__ velden"
     },
     "warn": {
-      "saveFailed": "toestand kon niet worden bewaard: __error__"
+      "saveFailed": "toestand kon niet worden bewaard: __error__",
+      "noHome": "geen thuislocatie op de account-node: /AtSite wordt nooit gezet, dus victron-virtual koppelt de auto nooit aan de gekozen EV-lader",
+      "disconnected": "de streambroker sloot de verbinding (reden __code__; 0x8e = een andere verbruiker nam dit account over)"
     }
   }
 }

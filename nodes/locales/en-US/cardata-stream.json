@@ -18,7 +18,9 @@
       "fields": "__n__ fields"
     },
     "warn": {
-      "saveFailed": "could not save state: __error__"
+      "saveFailed": "could not save state: __error__",
+      "noHome": "no home location on the account node: /AtSite is never set, so victron-virtual never links the car to the selected EV charger",
+      "disconnected": "the stream broker closed the connection (reason __code__; 0x8e = another client took over this account)"
     }
   }
 }

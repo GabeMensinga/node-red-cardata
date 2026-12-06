@@ -14,14 +14,14 @@ position, since CarData itself keeps no trip history.
 | Node-RED | 3.0 or newer |
 | Node.js | 18 or newer |
 | CarData | a client created in the [CarData portal](https://www.bmw.com/cardata), subscribed to "stream" |
-| Victron VRM (optional) | `@victronenergy/node-red-contrib-victron` (preinstalled on Venus OS; not on npm) for the `victron-virtual` (EV device) node this package's output is meant to feed |
+| Victron VRM (optional) | `@victronenergy/node-red-contrib-victron` **1.7.30 or newer** (the example uses `ev_brand`), for the `victron-virtual` (EV device) node this package's output is meant to feed. It's on npm, and preinstalled only on the Venus OS **Large** image. |
 
 ## Nodes
 
 | Node | What it does |
 | --- | --- |
-| `cardata-account` | Config node: client ID, VIN, login (device-code flow, button in the editor), container ID (also a button), home location. Shares one client — and its token refresh — with every node below. |
-| `cardata-stream` | Connects to the CarData MQTT stream, parses it into flat paths, and sends the full current state — ready to wire into `victron-virtual`. Reconnects automatically on token refresh, and restores state after a Node-RED restart. |
+| `cardata-account` | Config node: client ID, VIN, login (device-code flow, button in the editor), container ID (also a button), home location. VIN and home location are stored as credentials, so they don't end up in exported flows. Shares one client — and its token refresh — with every node below. |
+| `cardata-stream` | Connects to the CarData MQTT stream, parses it into flat paths, and sends the full current state — ready to wire into `victron-virtual`. Reconnects automatically on token refresh. Keeps the last state across a Node-RED restart, but only sends it along with the next live update from the car, so VRM doesn't show old data as fresh. |
 | `cardata-target` | Polls the charge target through the REST API (not every vehicle streams it) — hourly by default. |
 | `cardata-trips` | Builds trips (distance, duration, pauses) from `cardata-stream`'s state output. Optional; wire it in only if you want trip history. |
 
@@ -92,6 +92,10 @@ say, the CarData app or another tool can't both hold the stream at once).
    so Dynamic ESS knows which charger charges which car; it's the one setting the example
    can't pre-fill, because the instance differs per installation). The device then shows
    up in VRM as an EV, fed by `cardata-stream` (state) and `cardata-target` (charge target).
+6. **Picked an EV Charger? Then fill in the home location** on the account node. The car is
+   only linked to the charger while it's at home (`/AtSite`), and without a home location
+   that is never set: the link silently never happens. `cardata-stream` warns at startup
+   when it's missing.
 
 The virtual device's node ID is kept stable in the example: a Victron virtual device's
 instance is tied to that ID, so a new ID means a second device in VRM.

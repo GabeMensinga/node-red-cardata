@@ -1,6 +1,6 @@
 {
   "name": "node-red-contrib-cardata",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Node-RED nodes for MINI/BMW CarData: stream the car's state and charge target into a virtual EV device (e.g. for Victron VRM/Dynamic ESS), with trip tracking.",
   "keywords": [
     "node-red",

@@ -5,20 +5,30 @@
       defaults: {
         name: { value: '' },
         clientId: { value: '', required: true },
-        vin: { value: '', required: true },
+        // Verouderd: VIN en thuislocatie stonden vroeger hier, en kwamen zo mee in elke
+        // geexporteerde flow. Ze blijven bestaan zodat een oude flow ze niet verliest, en
+        // worden bij openen en opslaan naar de credentials verhuisd en hier leeggemaakt.
+        vin: { value: '' },
         containerId: { value: '' },
-        homeLat: { value: '', validate: RED.validators.regex(/^(-?\d+(\.\d+)?)?$/) },
-        homeLon: { value: '', validate: RED.validators.regex(/^(-?\d+(\.\d+)?)?$/) },
+        homeLat: { value: '' },
+        homeLon: { value: '' },
         homeRadiusM: { value: 150, validate: RED.validators.number() }
       },
       credentials: {
-        tokens: { type: 'password' }
+        tokens: { type: 'password' },
+        vinPrivate: { type: 'text' },
+        homeLatPrivate: { type: 'text' },
+        homeLonPrivate: { type: 'text' }
       },
       label: function () {
-        return this.name || this.vin || 'cardata'
+        return this.name || 'cardata'
       },
       oneditprepare: function () {
         const node = this
+        for (const [oud, nieuw] of [['vin', 'vinPrivate'], ['homeLat', 'homeLatPrivate'], ['homeLon', 'homeLonPrivate']]) {
+          const veld = $('#node-config-input-' + nieuw)
+          if (node[oud] && !veld.val()) veld.val(node[oud])
+        }
         node._cardataPoll = null
         let loggedIn = Boolean(node.credentials && node.credentials.has_tokens)
 
@@ -93,7 +103,13 @@
         })
       },
       // Geen pollende timer achterlaten als het dialoog sluit tijdens het inloggen.
-      oneditsave: function () { clearTimeout(this._cardataPoll) },
+      oneditsave: function () {
+        clearTimeout(this._cardataPoll)
+        // Staat het nu in de credentials, dan hoeft de oude kopie niet meer mee te exporteren.
+        if ($('#node-config-input-vinPrivate').val()) this.vin = ''
+        if ($('#node-config-input-homeLatPrivate').val()) this.homeLat = ''
+        if ($('#node-config-input-homeLonPrivate').val()) this.homeLon = ''
+      },
       oneditcancel: function () { clearTimeout(this._cardataPoll) }
     }
     RED.nodes.registerType('cardata-account', def)
@@ -110,8 +126,8 @@
     <input type="text" id="node-config-input-clientId">
   </div>
   <div class="form-row">
-    <label for="node-config-input-vin"><i class="fa fa-car"></i> <span data-i18n="cardata-account.label.vin"></span></label>
-    <input type="text" id="node-config-input-vin" data-i18n="[placeholder]cardata-account.placeholder.vin">
+    <label for="node-config-input-vinPrivate"><i class="fa fa-car"></i> <span data-i18n="cardata-account.label.vin"></span></label>
+    <input type="text" id="node-config-input-vinPrivate" data-i18n="[placeholder]cardata-account.placeholder.vin">
   </div>
   <div class="form-row">
     <label>&nbsp;</label>
@@ -126,9 +142,9 @@
     <div id="cardata-container-result" style="margin-top:6px"></div>
   </div>
   <div class="form-row">
-    <label for="node-config-input-homeLat"><i class="fa fa-home"></i> <span data-i18n="cardata-account.label.home"></span></label>
-    <input type="text" id="node-config-input-homeLat" style="width:80px" data-i18n="[placeholder]cardata-account.placeholder.lat">
-    <input type="text" id="node-config-input-homeLon" style="width:80px" data-i18n="[placeholder]cardata-account.placeholder.lon">
+    <label for="node-config-input-homeLatPrivate"><i class="fa fa-home"></i> <span data-i18n="cardata-account.label.home"></span></label>
+    <input type="text" id="node-config-input-homeLatPrivate" style="width:80px" data-i18n="[placeholder]cardata-account.placeholder.lat">
+    <input type="text" id="node-config-input-homeLonPrivate" style="width:80px" data-i18n="[placeholder]cardata-account.placeholder.lon">
     <input type="number" id="node-config-input-homeRadiusM" style="width:70px"> <span data-i18n="cardata-account.unit.meter"></span>
   </div>
 </script>
