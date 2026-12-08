@@ -39,7 +39,8 @@ function omgeving () {
       warnings: [],
       on (e, fn) { if (e === 'close') sluit = fn },
       warn (t) { this.warnings.push(String(t)) },
-      error () {}
+      errors: [],
+      error (t) { this.errors.push(String(t)) }
     }
     Ctor.call(node, config)
     node.sluit = (removed) => new Promise(resolve => sluit(removed, resolve))
@@ -93,4 +94,19 @@ test('VIN en thuislocatie komen uit de credentials, met de oude velden als terug
   const leeg = o.bouw({ id: 'a3', clientId: 'c', homeLat: '', homeLon: '' }, {})
   assert.strictEqual(leeg.homeLocation, null)
   await Promise.all([nieuw.sluit(false), oud.sluit(false), leeg.sluit(false)])
+})
+
+test('een 4xx bij vernieuwen pakt nieuwere tokens uit het bestand, anders: opnieuw inloggen (issue #3)', async () => {
+  const o = omgeving()
+  const node = o.bouw({ id: 'acc', clientId: 'c' }, { tokens: JSON.stringify(tokens(1)) })
+  await wacht()
+  fs.mkdirSync(path.dirname(o.tokenFile), { recursive: true })
+  fs.writeFileSync(o.tokenFile, JSON.stringify(tokens(3)))
+  node.bijVernieuwfout({ status: 400, message: 'invalid_grant' })
+  assert.strictEqual(node.client.tokens.refresh_token, 'r3')
+  assert.deepStrictEqual(node.errors, [])
+
+  node.bijVernieuwfout({ status: 400, message: 'invalid_grant' })
+  assert.deepStrictEqual(node.errors, ['cardata-account.warn.reLogin'])
+  await node.sluit(false)
 })

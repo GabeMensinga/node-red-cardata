@@ -84,6 +84,23 @@ module.exports = function (RED) {
       }
     })
 
+    // Een 4xx bij vernieuwen betekent meestal: deze refresh-token is al ingewisseld. Dat kan
+    // een andere instantie hebben gedaan (de vorige node bij een redeploy), en die schreef de
+    // nieuwe tokens naar het bestand. Staan daar nieuwere, dan die gebruiken; anders is de
+    // token echt verlopen of ingetrokken en moet de gebruiker opnieuw inloggen.
+    node.bijVernieuwfout = function (err) {
+      if (err.status >= 400 && err.status < 500) {
+        const vers = readTokenFile(tokenFile)
+        if (vers && pickNewest(node.client.tokens, vers) !== node.client.tokens) {
+          node.client.setTokens(vers)
+          return
+        }
+        node.error(RED._('cardata-account.warn.reLogin', { error: err.message }))
+        return
+      }
+      node.error(RED._('cardata-account.warn.refreshFailed', { error: err.message }))
+    }
+
     let gesloten = false
     const vorige = lopendeVernieuwing.get(node.id) || Promise.resolve()
     lopendeVernieuwing.delete(node.id)
@@ -94,7 +111,7 @@ module.exports = function (RED) {
       if (vers && pickNewest(node.client.tokens, vers) !== node.client.tokens) node.client.setTokens(vers)
       if (node.client.tokens) {
         node.client.startAutoRefresh({
-          onError: (err) => node.error(RED._('cardata-account.warn.refreshFailed', { error: err.message }))
+          onError: (err) => node.bijVernieuwfout(err)
         })
       } else {
         node.warn(RED._('cardata-account.warn.notLoggedIn'))
@@ -163,7 +180,7 @@ module.exports = function (RED) {
         pendingLogins.delete(req.params.id)
         node.client.setTokens(result.tokens)
         node.client.startAutoRefresh({
-          onError: (err) => node.error(RED._('cardata-account.warn.refreshFailed', { error: err.message }))
+          onError: (err) => node.bijVernieuwfout(err)
         })
         res.json({ ok: true, done: true })
       })

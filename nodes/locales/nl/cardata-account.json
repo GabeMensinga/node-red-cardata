@@ -40,7 +40,8 @@
       "refreshFailed": "tokenvernieuwing mislukt: __error__",
       "notLoggedIn": "nog niet ingelogd — gebruik de Inloggen-knop in de editor",
       "tokenFileFailed": "tokens konden niet op schijf worden bewaard (na een herstart is mogelijk opnieuw inloggen nodig): __error__",
-      "legacyVin": "VIN en thuislocatie staan nog in de flow zelf en komen zo mee in een export: open deze account-node en klik een keer op Done om ze naar de credentials te verhuizen"
+      "legacyVin": "VIN en thuislocatie staan nog in de flow zelf en komen zo mee in een export: open deze account-node en klik een keer op Done om ze naar de credentials te verhuizen",
+      "reLogin": "tokenvernieuwing geweigerd (__error__): log opnieuw in met de knop Inloggen op de account-node"
     }
   }
 }

@@ -40,7 +40,8 @@
       "refreshFailed": "token refresh failed: __error__",
       "notLoggedIn": "not logged in yet — use the Login button in the editor",
       "tokenFileFailed": "could not save tokens to disk (a restart may need a new login): __error__",
-      "legacyVin": "VIN and home location are still stored in the flow itself, so they end up in exported flows: open this account node and click Done once to move them to the credentials"
+      "legacyVin": "VIN and home location are still stored in the flow itself, so they end up in exported flows: open this account node and click Done once to move them to the credentials",
+      "reLogin": "token refresh refused (__error__): log in again with the Login button on the account node"
     }
   }
 }
