@@ -190,3 +190,13 @@ test('laadvermogen volgt de eenheid uit het bericht, niet de gok (issue #5)', ()
   const kw = { data: { 'vehicle.powertrain.electric.battery.charging.power': { value: 7.4, unit: 'kW' } } }
   assert.strictEqual(p.parse(kw).state['/Ac/Power'], 7400)
 })
+
+test('CHARGINGERROR ("Blocked" in VRM) zet het laadvermogen ook op 0', () => {
+  const p = new StateParser()
+  p.parse(veld('vehicle.powertrain.electric.battery.charging.power', 1290))
+  const { state } = p.parse(veld('vehicle.drivetrain.electricEngine.charging.status', 'CHARGINGERROR'))
+  assert.strictEqual(state['/Ac/Power'], 0, 'anders blijft 1290 W staan terwijl de paal niets levert')
+  const q = new StateParser()
+  q.restore({ '/ChargingState': 250, '/Ac/Power': 1290 })
+  assert.strictEqual(q.state['/Ac/Power'], 0)
+})
