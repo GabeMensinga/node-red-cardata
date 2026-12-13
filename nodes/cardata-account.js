@@ -67,7 +67,11 @@ module.exports = function (RED) {
 
     // Kwam de nieuwste tokens uit het bestand, dan weet de editor (die alleen credentials
     // ziet) niet dat we ingelogd zijn. Zet ze in de cache; de volgende deploy bewaart ze.
-    if (tokens) RED.nodes.addCredentials(node.id, { tokens: JSON.stringify(tokens) })
+    // addCredentials VERVANGT het hele credentials-object van de node. Alleen { tokens } zou
+    // VIN en thuislocatie uit de cache wissen, en de volgende deploy schrijft dat weg: de
+    // stream abonneert dan stil op gcid/undefined. Daarom altijd samenvoegen.
+    const bewaarTokens = (t) => RED.nodes.addCredentials(node.id, Object.assign({}, cred, { tokens: JSON.stringify(t) }))
+    if (tokens) bewaarTokens(tokens)
 
     node.client = new CardataClient({
       clientId: config.clientId,
@@ -76,7 +80,7 @@ module.exports = function (RED) {
       tokens
     })
     node.client.onTokensUpdated((nieuw) => {
-      RED.nodes.addCredentials(node.id, { tokens: JSON.stringify(nieuw) })
+      bewaarTokens(nieuw)
       try {
         writeTokenFile(tokenFile, nieuw)
       } catch (err) {

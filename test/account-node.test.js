@@ -22,7 +22,7 @@ function omgeving () {
     nodes: {
       createNode (node) { node.credentials = creds[node.id] },
       registerType: (n, f) => { Ctor = f },
-      addCredentials: () => {},
+      addCredentials: (id, c) => { RED.opgeslagen = c },
       getNode: () => null
     },
     httpAdmin: { post () {}, get () {} },
@@ -46,7 +46,7 @@ function omgeving () {
     node.sluit = (removed) => new Promise(resolve => sluit(removed, resolve))
     return node
   }
-  return { userDir, bouw, tokenFile: path.join(userDir, 'cardata', 'acc.tokens.json') }
+  return { RED, userDir, bouw, tokenFile: path.join(userDir, 'cardata', 'acc.tokens.json') }
 }
 
 const wacht = () => new Promise(resolve => setTimeout(resolve, 20))
@@ -109,4 +109,16 @@ test('een 4xx bij vernieuwen pakt nieuwere tokens uit het bestand, anders: opnie
   node.bijVernieuwfout({ status: 400, message: 'invalid_grant' })
   assert.deepStrictEqual(node.errors, ['cardata-account.warn.reLogin'])
   await node.sluit(false)
+})
+
+test('tokenvernieuwing laat VIN en thuislocatie in de credentials staan', async () => {
+  const o = omgeving()
+  const cred = { vinPrivate: 'VIN123', homeLatPrivate: '52.0', homeLonPrivate: '5.3', tokens: JSON.stringify(tokens(1)) }
+  const node = o.bouw({ id: 'acc', clientId: 'c' }, cred)
+  node.client.setTokens(tokens(2))
+  const bewaard = o.RED.opgeslagen
+  await node.sluit(false)
+  assert.strictEqual(bewaard.vinPrivate, 'VIN123')
+  assert.strictEqual(bewaard.homeLatPrivate, '52.0')
+  assert.strictEqual(JSON.parse(bewaard.tokens).refresh_token, 'r2')
 })
